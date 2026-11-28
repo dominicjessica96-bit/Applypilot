@@ -6,7 +6,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card"
       className={cn(
-        "rounded-md border border-line bg-surface shadow-sm",
+        "border-line bg-surface rounded-md border shadow-sm",
         className,
       )}
       {...props}
@@ -38,7 +38,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       data-slot="card-description"
-      className={cn("text-sm text-muted", className)}
+      className={cn("text-muted text-sm", className)}
       {...props}
     />
   );
@@ -59,7 +59,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-footer"
       className={cn(
-        "flex flex-wrap items-center gap-3 rounded-b-md border-t border-line bg-paper-50 px-5 py-4 sm:px-6",
+        "border-line bg-paper-50 flex flex-wrap items-center gap-3 rounded-b-md border-t px-5 py-4 sm:px-6",
         className,
       )}
       {...props}
@@ -67,4 +67,11 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter };
+export {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+};

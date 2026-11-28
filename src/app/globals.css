@@ -69,12 +69,13 @@
   --color-accent-soft: var(--color-accent-100);
 
   /* Typography -------------------------------------------------------------- */
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
-    monospace;
-  --font-serif: var(--font-source-serif), Georgia, Cambria, "Times New Roman",
-    serif;
+  --font-sans:
+    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif:
+    var(--font-source-serif), Georgia, Cambria, "Times New Roman", serif;
 
   --text-display-sm: 2rem;
   --text-display-sm--line-height: 2.25rem;

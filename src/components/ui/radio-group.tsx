@@ -25,13 +25,13 @@ function RadioGroupItem({
     <RadioGroupPrimitive.Item
       data-slot="radio-group-item"
       className={cn(
-        "size-5 shrink-0 rounded-full border border-line-strong bg-surface shadow-xs transition-colors duration-[120ms] ease-brand hover:border-ink-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-accent",
+        "border-line-strong bg-surface ease-brand hover:border-ink-300 focus-visible:outline-focus data-[state=checked]:border-accent size-5 shrink-0 rounded-full border shadow-xs transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
     >
       <RadioGroupPrimitive.Indicator className="grid place-items-center">
-        <span className="size-2.5 rounded-full bg-accent" />
+        <span className="bg-accent size-2.5 rounded-full" />
       </RadioGroupPrimitive.Indicator>
     </RadioGroupPrimitive.Item>
   );
@@ -52,11 +52,11 @@ function RadioOption({
     <div className="flex items-start gap-3">
       <RadioGroupItem id={id} value={value} className="mt-0.5" />
       <div className="space-y-0.5">
-        <label htmlFor={id} className="text-sm font-medium text-ink-900">
+        <label htmlFor={id} className="text-ink-900 text-sm font-medium">
           {label}
         </label>
         {description ? (
-          <p className="text-sm text-muted">{description}</p>
+          <p className="text-muted text-sm">{description}</p>
         ) : null}
       </div>
     </div>

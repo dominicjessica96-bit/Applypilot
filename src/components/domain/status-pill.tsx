@@ -9,10 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export type FitStatus =
-  | "supported"
-  | "partial"
-  | "not-evidenced"
-  | "not-eligible";
+  "supported" | "partial" | "not-evidenced" | "not-eligible";
 
 const statusConfig: Record<
   FitStatus,

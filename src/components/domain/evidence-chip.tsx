@@ -12,14 +12,14 @@ type EvidenceChipProps = {
 function EvidenceChip({ source, fact, onClick, className }: EvidenceChipProps) {
   const content = (
     <>
-      <Link2 className="size-3.5 shrink-0 text-accent-700" aria-hidden="true" />
-      <span className="shrink-0 font-medium text-ink-900">{source}</span>
+      <Link2 className="text-accent-700 size-3.5 shrink-0" aria-hidden="true" />
+      <span className="text-ink-900 shrink-0 font-medium">{source}</span>
       {fact ? (
         <>
           <span aria-hidden="true" className="text-ink-300">
             ·
           </span>
-          <span className="truncate text-muted">“{fact}”</span>
+          <span className="text-muted truncate">“{fact}”</span>
         </>
       ) : null}
     </>

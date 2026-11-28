@@ -53,7 +53,7 @@ function JobCard({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <CardTitle className="text-h3">{title}</CardTitle>
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+            <p className="text-muted mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               <span className="inline-flex items-center gap-1.5">
                 <Building2 className="size-4" aria-hidden="true" />
                 {company}
@@ -87,12 +87,12 @@ function JobCard({
       </CardHeader>
 
       <CardContent>
-        <p className="text-sm leading-6 text-ink-700">
+        <p className="text-ink-700 text-sm leading-6">
           {summary ??
             "Check this job against your verified profile to see which requirements are supported by evidence."}
         </p>
         {posted || source ? (
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+          <p className="text-muted mt-3 flex items-center gap-1.5 text-xs">
             <Clock3 className="size-3.5" aria-hidden="true" />
             {posted ? `Posted ${posted}` : null}
             {posted && source ? <span aria-hidden="true">·</span> : null}

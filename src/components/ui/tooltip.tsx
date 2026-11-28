@@ -20,7 +20,7 @@ function TooltipContent({
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-10 max-w-xs rounded-sm bg-ink-950 px-2.5 py-1.5 text-xs leading-5 text-white shadow-md data-[state=delayed-open]:animate-fade-in",
+          "bg-ink-950 data-[state=delayed-open]:animate-fade-in z-10 max-w-xs rounded-sm px-2.5 py-1.5 text-xs leading-5 text-white shadow-md",
           className,
         )}
         {...props}

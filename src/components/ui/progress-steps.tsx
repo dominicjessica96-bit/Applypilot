@@ -56,7 +56,7 @@ function ProgressSteps({
 
             <span
               className={cn(
-                "relative z-10 grid size-8 shrink-0 place-items-center rounded-full border font-mono text-data",
+                "text-data relative z-10 grid size-8 shrink-0 place-items-center rounded-full border font-mono",
                 markerStyles[step.status],
               )}
             >
@@ -65,10 +65,7 @@ function ProgressSteps({
               ) : step.status === "error" ? (
                 <AlertCircle className="size-4" aria-hidden="true" />
               ) : step.status === "current" ? (
-                <Loader2
-                  className="size-4 animate-spin"
-                  aria-hidden="true"
-                />
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
               ) : (
                 <span aria-hidden="true">{index + 1}</span>
               )}
@@ -76,10 +73,7 @@ function ProgressSteps({
 
             <div className="pt-1">
               <p
-                className={cn(
-                  "text-sm font-medium",
-                  labelStyles[step.status],
-                )}
+                className={cn("text-sm font-medium", labelStyles[step.status])}
               >
                 {step.label}
                 {step.status === "current" ? (
@@ -87,7 +81,7 @@ function ProgressSteps({
                 ) : null}
               </p>
               {step.description ? (
-                <p className="mt-0.5 text-sm text-muted">{step.description}</p>
+                <p className="text-muted mt-0.5 text-sm">{step.description}</p>
               ) : null}
             </div>
           </li>

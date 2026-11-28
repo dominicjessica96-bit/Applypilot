@@ -16,17 +16,17 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-ink-950/45 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
+      <DialogPrimitive.Overlay className="bg-ink-950/45 data-[state=open]:animate-fade-in fixed inset-0 z-40 backdrop-blur-[2px]" />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-40 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border border-line bg-surface p-6 shadow-lg data-[state=open]:animate-dialog-in",
+          "border-line bg-surface data-[state=open]:animate-dialog-in fixed top-1/2 left-1/2 z-40 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border p-6 shadow-lg",
           className,
         )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute top-3 right-3 grid size-11 place-items-center rounded-sm text-muted transition-colors duration-[120ms] ease-brand hover:bg-paper-100 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+        <DialogPrimitive.Close className="text-muted ease-brand hover:bg-paper-100 hover:text-ink-900 focus-visible:outline-focus absolute top-3 right-3 grid size-11 place-items-center rounded-sm transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2">
           <X className="size-4" aria-hidden="true" />
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
@@ -78,7 +78,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("text-sm text-muted", className)}
+      className={cn("text-muted text-sm", className)}
       {...props}
     />
   );

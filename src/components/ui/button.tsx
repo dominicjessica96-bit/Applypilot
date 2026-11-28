@@ -26,9 +26,7 @@ const buttonVariants = cva(
         icon: "size-11 [&_svg]:size-5",
       },
     },
-    compoundVariants: [
-      { variant: "link", class: "h-auto px-0 py-1" },
-    ],
+    compoundVariants: [{ variant: "link", class: "h-auto px-0 py-1" }],
     defaultVariants: {
       variant: "primary",
       size: "md",
@@ -72,9 +70,7 @@ function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
     >
-      {loading ? (
-        <Loader2 className="animate-spin" aria-hidden="true" />
-      ) : null}
+      {loading ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
       {children}
     </button>
   );

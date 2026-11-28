@@ -30,7 +30,9 @@ function FileDropzone({
     if (!file) return;
 
     if (file.size > maxSizeMb * 1024 * 1024) {
-      setError(`This file is larger than ${maxSizeMb} MB. Choose a smaller file.`);
+      setError(
+        `This file is larger than ${maxSizeMb} MB. Choose a smaller file.`,
+      );
       return;
     }
 
@@ -53,21 +55,21 @@ function FileDropzone({
           handleFiles(event.dataTransfer.files);
         }}
         className={cn(
-          "flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed px-6 py-8 text-center transition-colors duration-[120ms] ease-brand focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus",
+          "ease-brand focus-within:outline-focus flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed px-6 py-8 text-center transition-colors duration-[120ms] focus-within:outline-2 focus-within:outline-offset-2",
           isOver
             ? "border-accent bg-accent-100/60"
             : "border-line-strong bg-surface hover:bg-paper-100",
         )}
       >
         {fileName ? (
-          <FileText className="size-6 text-accent-700" aria-hidden="true" />
+          <FileText className="text-accent-700 size-6" aria-hidden="true" />
         ) : (
-          <Upload className="size-6 text-muted" aria-hidden="true" />
+          <Upload className="text-muted size-6" aria-hidden="true" />
         )}
-        <span className="mt-3 text-sm font-medium text-ink-900">
+        <span className="text-ink-900 mt-3 text-sm font-medium">
           {fileName ?? "Choose a file or drag it here"}
         </span>
-        <span className="mt-1 text-sm text-muted">
+        <span className="text-muted mt-1 text-sm">
           PDF or DOCX · up to {maxSizeMb} MB
         </span>
         <input
@@ -79,11 +81,11 @@ function FileDropzone({
         />
       </label>
       {error ? (
-        <p role="alert" className="mt-2 text-sm text-danger-700">
+        <p role="alert" className="text-danger-700 mt-2 text-sm">
           {error}
         </p>
       ) : null}
-      {hint ? <p className="mt-2 text-sm text-muted">{hint}</p> : null}
+      {hint ? <p className="text-muted mt-2 text-sm">{hint}</p> : null}
     </div>
   );
 }

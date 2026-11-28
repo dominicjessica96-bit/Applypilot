@@ -55,12 +55,7 @@ import { ProgressSteps, type Step } from "@/components/ui/progress-steps";
 import { RadioGroup, RadioOption } from "@/components/ui/radio-group";
 import { Skeleton, SkeletonText, Spinner } from "@/components/ui/skeleton";
 import { SwitchField } from "@/components/ui/switch";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Tooltip,
   TooltipContent,
@@ -212,7 +207,8 @@ const failedSteps: Step[] = [
   { label: "Reading CV", status: "complete" },
   {
     label: "Extracting facts",
-    description: "This PDF has no readable text. Try another file or enter your details manually.",
+    description:
+      "This PDF has no readable text. Try another file or enter your details manually.",
     status: "error",
   },
   { label: "Checking evidence", status: "upcoming" },
@@ -224,7 +220,7 @@ const accessibilityChecks = [
   "Touch targets at least 44 × 44 px",
   "One h1 per page and ordered headings",
   "Labels, hints, and errors linked with aria-describedby",
-  "Errors announced with role=\"alert\"",
+  'Errors announced with role="alert"',
   "Dialogs trap focus, close on Escape, and return focus",
   "No meaning conveyed by colour alone",
   "Works at 320 px width and 200% zoom",
@@ -246,15 +242,15 @@ function Section({
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24">
-      <div className="border-t border-line pt-10">
-        <p className="text-micro uppercase tracking-[0.14em] text-accent-700">
+      <div className="border-line border-t pt-10">
+        <p className="text-micro text-accent-700 tracking-[0.14em] uppercase">
           {eyebrow}
         </p>
-        <h2 id={`${id}-title`} className="mt-2 text-h2 text-heading">
+        <h2 id={`${id}-title`} className="text-h2 text-heading mt-2">
           {title}
         </h2>
         {description ? (
-          <p className="mt-2 max-w-2xl text-base leading-7 text-muted">
+          <p className="text-muted mt-2 max-w-2xl text-base leading-7">
             {description}
           </p>
         ) : null}
@@ -280,13 +276,13 @@ function Specimen({
   return (
     <div
       className={cn(
-        "rounded-md border border-line bg-surface p-4 shadow-xs sm:p-5",
+        "border-line bg-surface rounded-md border p-4 shadow-xs sm:p-5",
         className,
       )}
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line pb-3">
-        <p className="text-micro uppercase text-muted">{title}</p>
-        {note ? <p className="text-xs text-muted">{note}</p> : null}
+      <div className="border-line flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-3">
+        <p className="text-micro text-muted uppercase">{title}</p>
+        {note ? <p className="text-muted text-xs">{note}</p> : null}
       </div>
       <div className={cn("pt-4", contentClassName)}>{children}</div>
     </div>
@@ -295,17 +291,17 @@ function Specimen({
 
 function ColorSwatch({ token, hex, usage }: ColorToken) {
   return (
-    <div className="rounded-sm border border-line bg-surface p-2">
+    <div className="border-line bg-surface rounded-sm border p-2">
       <div
-        className="h-14 rounded-[4px] border border-ink-950/5"
+        className="border-ink-950/5 h-14 rounded-[4px] border"
         style={{ backgroundColor: hex }}
       />
-      <p className="mt-2 font-mono text-data text-ink-950">--color-{token}</p>
+      <p className="text-data text-ink-950 mt-2 font-mono">--color-{token}</p>
       <div className="mt-0.5 flex items-start justify-between gap-3">
-        <span className="font-mono text-[11px] tracking-wide text-muted">
+        <span className="text-muted font-mono text-[11px] tracking-wide">
           {hex}
         </span>
-        <span className="text-right text-xs text-muted">{usage}</span>
+        <span className="text-muted text-right text-xs">{usage}</span>
       </div>
     </div>
   );
@@ -323,10 +319,10 @@ function TypeSpecimen({
   className?: string;
 }) {
   return (
-    <div className="grid gap-2 border-b border-line py-4 first:pt-0 last:border-b-0 last:pb-0 sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-6">
+    <div className="border-line grid gap-2 border-b py-4 first:pt-0 last:border-b-0 last:pb-0 sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-6">
       <div>
-        <p className="text-micro uppercase text-muted">{role}</p>
-        <p className="mt-0.5 font-mono text-[11px] text-muted">{spec}</p>
+        <p className="text-micro text-muted uppercase">{role}</p>
+        <p className="text-muted mt-0.5 font-mono text-[11px]">{spec}</p>
       </div>
       <div className={cn("text-ink-950", className)}>{sample}</div>
     </div>
@@ -343,11 +339,11 @@ function ContentRule({
   bad: React.ReactNode;
 }) {
   return (
-    <div className="rounded-md border border-line bg-surface p-4">
-      <p className="text-micro uppercase text-muted">{label}</p>
-      <div className="mt-3 flex items-start gap-2 text-sm text-ink-900">
+    <div className="border-line bg-surface rounded-md border p-4">
+      <p className="text-micro text-muted uppercase">{label}</p>
+      <div className="text-ink-900 mt-3 flex items-start gap-2 text-sm">
         <CheckCircle2
-          className="mt-0.5 size-4 shrink-0 text-success-700"
+          className="text-success-700 mt-0.5 size-4 shrink-0"
           aria-hidden="true"
         />
         <p>
@@ -355,9 +351,9 @@ function ContentRule({
           {good}
         </p>
       </div>
-      <div className="mt-2 flex items-start gap-2 text-sm text-muted">
+      <div className="text-muted mt-2 flex items-start gap-2 text-sm">
         <XCircle
-          className="mt-0.5 size-4 shrink-0 text-danger-700"
+          className="text-danger-700 mt-0.5 size-4 shrink-0"
           aria-hidden="true"
         />
         <p>
@@ -374,13 +370,11 @@ function SectionNav({ mobile = false }: { mobile?: boolean }) {
     <nav
       aria-label="Design system sections"
       className={cn(
-        mobile
-          ? "-mx-4 flex gap-2 overflow-x-auto px-4 pb-2"
-          : "sticky top-24",
+        mobile ? "-mx-4 flex gap-2 overflow-x-auto px-4 pb-2" : "sticky top-24",
       )}
     >
       {mobile ? null : (
-        <p className="mb-3 text-micro uppercase text-muted">Sections</p>
+        <p className="text-micro text-muted mb-3 uppercase">Sections</p>
       )}
       <ul className={cn(mobile ? "flex gap-2" : "space-y-0.5")}>
         {sections.map((section) => (
@@ -388,9 +382,9 @@ function SectionNav({ mobile = false }: { mobile?: boolean }) {
             <a
               href={`#${section.id}`}
               className={cn(
-                "block rounded-sm text-sm text-muted transition-colors duration-[120ms] ease-brand hover:bg-paper-100 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+                "text-muted ease-brand hover:bg-paper-100 hover:text-ink-900 focus-visible:outline-focus block rounded-sm text-sm transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2",
                 mobile
-                  ? "border border-line bg-surface px-3 py-1.5 whitespace-nowrap"
+                  ? "border-line bg-surface border px-3 py-1.5 whitespace-nowrap"
                   : "px-3 py-1.5",
               )}
             >
@@ -405,9 +399,9 @@ function SectionNav({ mobile = false }: { mobile?: boolean }) {
 
 export function DesignGallery() {
   const [note, setNote] = React.useState("");
-  const [copyState, setCopyState] = React.useState<
-    "idle" | "copied" | "error"
-  >("idle");
+  const [copyState, setCopyState] = React.useState<"idle" | "copied" | "error">(
+    "idle",
+  );
   const [openEvidence, setOpenEvidence] = React.useState<string | null>(null);
   const [jobMessage, setJobMessage] = React.useState<string | null>(null);
 
@@ -429,21 +423,21 @@ export function DesignGallery() {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-20 border-b border-line bg-surface/90 backdrop-blur">
+      <header className="border-line bg-surface/90 sticky top-0 z-20 border-b backdrop-blur">
         <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="flex items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="focus-visible:outline-focus flex items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             <span
-              className="grid size-8 place-items-center rounded-sm bg-accent text-sm font-semibold text-white"
+              className="bg-accent grid size-8 place-items-center rounded-sm text-sm font-semibold text-white"
               aria-hidden="true"
             >
               AP
             </span>
-            <span className="text-sm font-semibold text-ink-950">
+            <span className="text-ink-950 text-sm font-semibold">
               ApplyPilot{" "}
-              <span className="hidden font-normal text-muted sm:inline">
+              <span className="text-muted hidden font-normal sm:inline">
                 Design system
               </span>
             </span>
@@ -475,10 +469,10 @@ export function DesignGallery() {
               <Sparkles className="size-3.5" aria-hidden="true" />
               Design system
             </Badge>
-            <h1 className="mt-4 text-display-sm text-heading sm:text-display">
+            <h1 className="text-display-sm text-heading sm:text-display mt-4">
               A calm, evidence-first interface.
             </h1>
-            <p className="mt-4 text-base leading-7 text-muted sm:text-lg">
+            <p className="text-muted mt-4 text-base leading-7 sm:text-lg">
               Warm paper, deep ink, and one teal accent. Every AI statement is
               visually tied to a source fact, and uncertainty is shown as a
               first-class state — never hidden.
@@ -491,7 +485,7 @@ export function DesignGallery() {
             </div>
             <Alert tone="info" className="mt-6" title="Developer gallery">
               This route is available in development, or when{" "}
-              <code className="rounded-xs bg-info-100 px-1 py-0.5 font-mono text-xs">
+              <code className="bg-info-100 rounded-xs px-1 py-0.5 font-mono text-xs">
                 ENABLE_DESIGN_GALLERY=true
               </code>{" "}
               is set. It returns a 404 in production otherwise.
@@ -519,10 +513,10 @@ export function DesignGallery() {
                   {paletteGroups.map((group) => (
                     <div key={group.name} className="space-y-3">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 className="text-sm font-semibold text-ink-950">
+                        <h3 className="text-ink-950 text-sm font-semibold">
                           {group.name}
                         </h3>
-                        <p className="text-xs text-muted">
+                        <p className="text-muted text-xs">
                           {group.description}
                         </p>
                       </div>
@@ -544,12 +538,12 @@ export function DesignGallery() {
                       {semanticAliases.map(([alias, token]) => (
                         <div
                           key={alias}
-                          className="flex items-baseline justify-between gap-3 border-b border-line py-1.5 last:border-b-0"
+                          className="border-line flex items-baseline justify-between gap-3 border-b py-1.5 last:border-b-0"
                         >
-                          <dt className="font-mono text-data text-ink-900">
+                          <dt className="text-data text-ink-900 font-mono">
                             {alias}
                           </dt>
-                          <dd className="text-xs text-muted">{token}</dd>
+                          <dd className="text-muted text-xs">{token}</dd>
                         </div>
                       ))}
                     </dl>
@@ -563,16 +557,16 @@ export function DesignGallery() {
                       {contrastPairs.map((pair) => (
                         <li
                           key={pair.pair}
-                          className="flex items-center justify-between gap-3 border-b border-line py-1.5 text-sm last:border-b-0"
+                          className="border-line flex items-center justify-between gap-3 border-b py-1.5 text-sm last:border-b-0"
                         >
-                          <span className="min-w-0 truncate text-ink-700">
+                          <span className="text-ink-700 min-w-0 truncate">
                             {pair.pair}
-                            <span className="ml-1.5 text-xs text-muted">
+                            <span className="text-muted ml-1.5 text-xs">
                               {pair.use}
                             </span>
                           </span>
                           <span className="flex shrink-0 items-center gap-2">
-                            <span className="font-mono text-data text-ink-950">
+                            <span className="text-data text-ink-950 font-mono">
                               {pair.ratio}
                             </span>
                             <Badge variant="success">
@@ -598,7 +592,7 @@ export function DesignGallery() {
                 title="Type scale"
                 description="Geist Sans for the interface, Geist Mono for data and IDs, Source Serif 4 for document previews. Text is never smaller than 12 px."
               >
-                <div className="rounded-md border border-line bg-surface p-4 shadow-xs sm:p-6">
+                <div className="border-line bg-surface rounded-md border p-4 shadow-xs sm:p-6">
                   <TypeSpecimen
                     role="Display"
                     spec="40/44 · 600"
@@ -639,7 +633,7 @@ export function DesignGallery() {
                     role="Small"
                     spec="14/20 · 400"
                     sample="Last verified on 17 Nov 2026. You can edit this at any time."
-                    className="text-sm text-ink-700"
+                    className="text-ink-700 text-sm"
                   />
                   <TypeSpecimen
                     role="Micro"
@@ -651,31 +645,31 @@ export function DesignGallery() {
                     role="Data"
                     spec="13/18 · Geist Mono"
                     sample="JOB-2026-0042 · v3"
-                    className="font-mono text-data"
+                    className="text-data font-mono"
                   />
                   <TypeSpecimen
                     role="Document"
                     spec="Source Serif 4 · 15/22"
                     sample={
-                      <div className="rounded-sm border border-line bg-paper-50 p-5">
-                        <p className="font-serif text-xl font-semibold text-ink-950">
+                      <div className="border-line bg-paper-50 rounded-sm border p-5">
+                        <p className="text-ink-950 font-serif text-xl font-semibold">
                           Adaeze Okafor
                         </p>
-                        <p className="mt-0.5 text-sm text-muted">
+                        <p className="text-muted mt-0.5 text-sm">
                           Product Designer · Lagos, Nigeria
                         </p>
-                        <div className="my-3 h-px bg-line" />
-                        <p className="max-w-xl text-[15px] leading-[22px] text-ink-900">
-                          Product designer with six years of experience
-                          shipping financial products for small businesses.
-                          Led discovery, design systems, and usability
-                          research across three product teams.
+                        <div className="bg-line my-3 h-px" />
+                        <p className="text-ink-900 max-w-xl text-[15px] leading-[22px]">
+                          Product designer with six years of experience shipping
+                          financial products for small businesses. Led
+                          discovery, design systems, and usability research
+                          across three product teams.
                         </p>
                       </div>
                     }
                   />
                 </div>
-                <p className="mt-3 text-sm text-muted">
+                <p className="text-muted mt-3 text-sm">
                   Preview only. Exported PDFs embed Inter and Source Serif 4;
                   DOCX uses Calibri and Cambria so documents open correctly on
                   the widest range of machines.
@@ -696,18 +690,15 @@ export function DesignGallery() {
                   >
                     <div className="space-y-2.5">
                       {spacingScale.map((space) => (
-                        <div
-                          key={space.px}
-                          className="flex items-center gap-3"
-                        >
-                          <span className="w-12 shrink-0 font-mono text-[11px] text-muted">
+                        <div key={space.px} className="flex items-center gap-3">
+                          <span className="text-muted w-12 shrink-0 font-mono text-[11px]">
                             {space.px} px
                           </span>
                           <span
-                            className="h-3 rounded-full bg-accent-500"
+                            className="bg-accent-500 h-3 rounded-full"
                             style={{ width: `${space.px}px` }}
                           />
-                          <span className="font-mono text-[11px] text-muted">
+                          <span className="text-muted font-mono text-[11px]">
                             ({space.utility})
                           </span>
                         </div>
@@ -741,17 +732,17 @@ export function DesignGallery() {
                           <div
                             key={radius.label}
                             className={cn(
-                              "border border-line bg-paper-50 p-3",
+                              "border-line bg-paper-50 border p-3",
                               radius.className,
                             )}
                           >
-                            <p className="font-mono text-data text-ink-950">
+                            <p className="text-data text-ink-950 font-mono">
                               radius-{radius.label}
                             </p>
-                            <p className="mt-0.5 text-sm text-muted">
+                            <p className="text-muted mt-0.5 text-sm">
                               {radius.value}
                             </p>
-                            <p className="text-xs text-muted">{radius.use}</p>
+                            <p className="text-muted text-xs">{radius.use}</p>
                           </div>
                         ))}
                       </div>
@@ -767,15 +758,20 @@ export function DesignGallery() {
                           <div
                             key={shadow.label}
                             className={cn(
-                              "rounded-md border border-line bg-surface p-3",
+                              "border-line bg-surface rounded-md border p-3",
                               shadow.className,
                             )}
                           >
-                            <p className="font-mono text-data text-ink-950">
+                            <p className="text-data text-ink-950 font-mono">
                               shadow-{shadow.label}
                             </p>
-                            <p className="mt-0.5 text-xs text-muted">
-                              0 {shadow.label === "sm" ? "1 2" : shadow.label === "md" ? "4 12" : "12 32"}{" "}
+                            <p className="text-muted mt-0.5 text-xs">
+                              0{" "}
+                              {shadow.label === "sm"
+                                ? "1 2"
+                                : shadow.label === "md"
+                                  ? "4 12"
+                                  : "12 32"}{" "}
                               px
                             </p>
                           </div>
@@ -869,12 +865,11 @@ export function DesignGallery() {
                           ) : (
                             <Copy aria-hidden="true" />
                           )}
-                          {copyState === "copied" ? "Copied" : "Copy disclosure"}
+                          {copyState === "copied"
+                            ? "Copied"
+                            : "Copy disclosure"}
                         </Button>
-                        <p
-                          aria-live="polite"
-                          className="text-sm text-muted"
-                        >
+                        <p aria-live="polite" className="text-muted text-sm">
                           {copyState === "copied"
                             ? "Copied to clipboard."
                             : copyState === "error"
@@ -885,7 +880,10 @@ export function DesignGallery() {
                     </Specimen>
                   </div>
 
-                  <Specimen title="Styled link" note="asChild keeps link semantics">
+                  <Specimen
+                    title="Styled link"
+                    note="asChild keeps link semantics"
+                  >
                     <Button asChild variant="secondary">
                       <a href="#forms">
                         Jump to forms
@@ -937,11 +935,7 @@ export function DesignGallery() {
                         />
                       </Field>
 
-                      <Field
-                        label="Current role"
-                        htmlFor="demo-role"
-                        optional
-                      >
+                      <Field label="Current role" htmlFor="demo-role" optional>
                         <Select id="demo-role" defaultValue="designer">
                           <option value="designer">Product Designer</option>
                           <option value="engineer">Software Engineer</option>
@@ -953,7 +947,7 @@ export function DesignGallery() {
                       <Field label="Search jobs" htmlFor="demo-search">
                         <div className="relative">
                           <Search
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+                            className="text-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
                             aria-hidden="true"
                           />
                           <Input
@@ -1019,7 +1013,7 @@ export function DesignGallery() {
                   <div className="grid gap-4 lg:grid-cols-2">
                     <Specimen title="Checkboxes" note="Each label is clickable">
                       <fieldset className="space-y-3">
-                        <legend className="text-sm font-medium text-ink-900">
+                        <legend className="text-ink-900 text-sm font-medium">
                           Email preferences
                         </legend>
                         <CheckboxField
@@ -1041,11 +1035,14 @@ export function DesignGallery() {
                       </fieldset>
                     </Specimen>
 
-                    <Specimen title="Radio group" note="One choice, always visible">
+                    <Specimen
+                      title="Radio group"
+                      note="One choice, always visible"
+                    >
                       <div className="space-y-3">
                         <p
                           id="work-preference"
-                          className="text-sm font-medium text-ink-900"
+                          className="text-ink-900 text-sm font-medium"
                         >
                           Work preference
                         </p>
@@ -1156,11 +1153,11 @@ export function DesignGallery() {
                     >
                       <div className="flex flex-wrap items-center gap-4">
                         <Spinner label="Saving" />
-                        <span aria-hidden="true" className="text-sm text-muted">
+                        <span aria-hidden="true" className="text-muted text-sm">
                           Saving your profile…
                         </span>
                       </div>
-                      <div className="mt-4 space-y-2 rounded-sm border border-line bg-paper-50 p-4">
+                      <div className="border-line bg-paper-50 mt-4 space-y-2 rounded-sm border p-4">
                         <Skeleton className="h-5 w-40" />
                         <SkeletonText lines={2} />
                       </div>
@@ -1180,7 +1177,7 @@ export function DesignGallery() {
                       note="Specific reason and a way forward"
                     >
                       <ProgressSteps steps={failedSteps} />
-                      <p className="mt-4 text-sm text-muted">
+                      <p className="text-muted mt-4 text-sm">
                         If a previous analysis exists, it stays visible and is
                         labelled with its date.
                       </p>
@@ -1213,11 +1210,11 @@ export function DesignGallery() {
                 <div className="space-y-4">
                   <Specimen title="Breadcrumb">
                     <nav aria-label="Breadcrumb">
-                      <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
+                      <ol className="text-muted flex flex-wrap items-center gap-1.5 text-sm">
                         <li>
                           <a
                             href="#navigation"
-                            className="rounded-sm hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                            className="hover:text-ink-900 focus-visible:outline-focus rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
                           >
                             Jobs
                           </a>
@@ -1226,7 +1223,7 @@ export function DesignGallery() {
                         <li>
                           <a
                             href="#navigation"
-                            className="rounded-sm hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                            className="hover:text-ink-900 focus-visible:outline-focus rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
                           >
                             Product Designer
                           </a>
@@ -1234,7 +1231,7 @@ export function DesignGallery() {
                         <li aria-hidden="true">/</li>
                         <li
                           aria-current="page"
-                          className="font-medium text-ink-900"
+                          className="text-ink-900 font-medium"
                         >
                           Fit check
                         </li>
@@ -1255,14 +1252,14 @@ export function DesignGallery() {
                         <TabsTrigger value="fit">Your fit</TabsTrigger>
                       </TabsList>
                       <TabsContent value="overview">
-                        <p className="max-w-2xl text-sm leading-6 text-ink-700">
-                          Northstar Bank is hiring a product designer to work
-                          on small-business banking tools. The team works
-                          hybrid from Lagos.
+                        <p className="text-ink-700 max-w-2xl text-sm leading-6">
+                          Northstar Bank is hiring a product designer to work on
+                          small-business banking tools. The team works hybrid
+                          from Lagos.
                         </p>
                       </TabsContent>
                       <TabsContent value="requirements">
-                        <ul className="list-disc space-y-1 pl-5 text-sm text-ink-700">
+                        <ul className="text-ink-700 list-disc space-y-1 pl-5 text-sm">
                           <li>5+ years designing digital products</li>
                           <li>Experience with design systems</li>
                           <li>Financial services exposure</li>
@@ -1288,7 +1285,7 @@ export function DesignGallery() {
                           <button
                             type="button"
                             aria-label="Why evidence matters"
-                            className="grid size-11 place-items-center rounded-sm text-muted transition-colors hover:bg-paper-100 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                            className="text-muted hover:bg-paper-100 hover:text-ink-900 focus-visible:outline-focus grid size-11 place-items-center rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                           >
                             <Info className="size-5" aria-hidden="true" />
                           </button>
@@ -1298,7 +1295,7 @@ export function DesignGallery() {
                           profile. Nothing is invented.
                         </TooltipContent>
                       </Tooltip>
-                      <span className="text-sm text-muted">
+                      <span className="text-muted text-sm">
                         Hover or focus the icon.
                       </span>
                     </div>
@@ -1335,45 +1332,45 @@ export function DesignGallery() {
                       </DialogHeader>
 
                       <div className="mt-5 space-y-3">
-                        <div className="rounded-md border border-warning-100 bg-warning-50 p-3">
-                          <p className="text-micro uppercase text-warning-800">
+                        <div className="border-warning-100 bg-warning-50 rounded-md border p-3">
+                          <p className="text-micro text-warning-800 uppercase">
                             Blocking · grounding conflict
                           </p>
                           <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                            <div className="rounded-sm border border-line bg-surface p-3">
-                              <p className="text-micro uppercase text-muted">
+                            <div className="border-line bg-surface rounded-sm border p-3">
+                              <p className="text-micro text-muted uppercase">
                                 Generated sentence
                               </p>
-                              <p className="mt-1 text-sm text-ink-900">
+                              <p className="text-ink-900 mt-1 text-sm">
                                 “Led a team of 12 analysts at Northstar Bank.”
                               </p>
                             </div>
-                            <div className="rounded-sm border border-line bg-surface p-3">
-                              <p className="text-micro uppercase text-muted">
+                            <div className="border-line bg-surface rounded-sm border p-3">
+                              <p className="text-micro text-muted uppercase">
                                 Your cited fact
                               </p>
-                              <p className="mt-1 text-sm text-ink-900">
+                              <p className="text-ink-900 mt-1 text-sm">
                                 “Led a team of 6 analysts at Northstar Bank
                                 (2021–2025).”
                               </p>
                             </div>
                           </div>
-                          <p className="mt-2 text-sm text-warning-800">
+                          <p className="text-warning-800 mt-2 text-sm">
                             The number 12 does not appear in your verified
                             profile.
                           </p>
                         </div>
 
-                        <div className="rounded-md border border-line bg-paper-50 p-3">
-                          <p className="text-micro uppercase text-muted">
+                        <div className="border-line bg-paper-50 rounded-md border p-3">
+                          <p className="text-micro text-muted uppercase">
                             Advisory · no evidence
                           </p>
-                          <p className="mt-1 text-sm text-ink-900">
+                          <p className="text-ink-900 mt-1 text-sm">
                             “Familiar with Figma variables.”
                           </p>
-                          <p className="mt-1 text-sm text-muted">
-                            We could not find evidence for this in your
-                            profile. Edit the sentence or add a fact.
+                          <p className="text-muted mt-1 text-sm">
+                            We could not find evidence for this in your profile.
+                            Edit the sentence or add a fact.
                           </p>
                         </div>
                       </div>
@@ -1388,7 +1385,7 @@ export function DesignGallery() {
                       </DialogFooter>
                     </DialogContent>
                   </Dialog>
-                  <p className="mt-3 text-sm text-muted">
+                  <p className="text-muted mt-3 text-sm">
                     Clicking the trigger opens the dialog. Press Escape to
                     return focus.
                   </p>
@@ -1412,7 +1409,7 @@ export function DesignGallery() {
                         status="partial"
                         verifiedAt="17 Nov 2026"
                       />
-                      <p className="text-xs leading-5 text-muted">
+                      <p className="text-muted text-xs leading-5">
                         Counts are facts about evidence. “Partially supported”
                         never means “weak match”, and there is no percentage.
                       </p>
@@ -1491,14 +1488,14 @@ export function DesignGallery() {
                       <div
                         role="region"
                         aria-live="polite"
-                        className="mt-3 rounded-md border border-accent-200 bg-accent-100/50 p-4"
+                        className="border-accent-200 bg-accent-100/50 mt-3 rounded-md border p-4"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <p className="text-micro uppercase text-accent-800">
+                            <p className="text-micro text-accent-800 uppercase">
                               Cited fact
                             </p>
-                            <p className="mt-1 text-sm text-ink-900">
+                            <p className="text-ink-900 mt-1 text-sm">
                               {openEvidence}
                             </p>
                           </div>
@@ -1512,9 +1509,9 @@ export function DesignGallery() {
                         </div>
                       </div>
                     ) : (
-                      <p className="mt-2 text-sm text-muted">
-                        Evidence opens beside the sentence it supports, never
-                        in a separate technical view.
+                      <p className="text-muted mt-2 text-sm">
+                        Evidence opens beside the sentence it supports, never in
+                        a separate technical view.
                       </p>
                     )}
                   </Specimen>
@@ -1562,7 +1559,7 @@ export function DesignGallery() {
                       }
                     />
                   </div>
-                  <p aria-live="polite" className="text-sm text-muted">
+                  <p aria-live="polite" className="text-muted text-sm">
                     {jobMessage ??
                       "Job actions are interactive. In the product they open the source site or start a fit check."}
                   </p>
@@ -1606,7 +1603,7 @@ export function DesignGallery() {
                       />
                     </CardContent>
                     <CardFooter>
-                      <p className="text-xs text-muted">
+                      <p className="text-muted text-xs">
                         ApplyPilot prepares materials. You submit on the
                         employer’s own site.
                       </p>
@@ -1658,14 +1655,12 @@ export function DesignGallery() {
                       label="Uncertainty"
                       good={
                         <>
-                          “We could not find evidence for this in your
-                          profile.” plus Edit, Remove, or Add evidence.
+                          “We could not find evidence for this in your profile.”
+                          plus Edit, Remove, or Add evidence.
                         </>
                       }
                       bad={
-                        <>
-                          “The AI is confident.” Confidence is not evidence.
-                        </>
+                        <>“The AI is confident.” Confidence is not evidence.</>
                       }
                     />
                     <ContentRule
@@ -1685,10 +1680,7 @@ export function DesignGallery() {
                     />
                   </div>
 
-                  <Alert
-                    tone="warning"
-                    title="Forbidden language"
-                  >
+                  <Alert tone="warning" title="Forbidden language">
                     guaranteed · probability · auto-apply · “apply to 20 jobs a
                     day” · “AI will get you hired”. These phrases promise
                     outcomes the product cannot control.
@@ -1710,9 +1702,9 @@ export function DesignGallery() {
                         {accessibilityChecks.map((item) => (
                           <li
                             key={item}
-                            className="flex items-start gap-2.5 text-sm text-ink-700"
+                            className="text-ink-700 flex items-start gap-2.5 text-sm"
                           >
-                            <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-success-50 text-success-700">
+                            <span className="bg-success-50 text-success-700 mt-0.5 grid size-5 shrink-0 place-items-center rounded-full">
                               <Check
                                 className="size-3"
                                 strokeWidth={3}
@@ -1730,7 +1722,7 @@ export function DesignGallery() {
                       note="Tab through this panel"
                     >
                       <div className="space-y-3">
-                        <p className="text-sm text-muted">
+                        <p className="text-muted text-sm">
                           Focus uses a 2 px blue ring with a 2 px offset. It is
                           never removed, and it is visible on every surface.
                         </p>
@@ -1743,7 +1735,7 @@ export function DesignGallery() {
                             className="max-w-52"
                           />
                         </div>
-                        <p className="text-sm text-muted">
+                        <p className="text-muted text-sm">
                           Motion lasts 120 ms for hover, 200 ms for expansion,
                           and 320 ms for sheets. Reduced motion removes
                           transforms and long animation.
@@ -1760,10 +1752,10 @@ export function DesignGallery() {
                       {contrastPairs.slice(0, 6).map((pair) => (
                         <div
                           key={pair.pair}
-                          className="flex items-center justify-between gap-3 rounded-sm border border-line bg-paper-50 px-3 py-2 text-sm"
+                          className="border-line bg-paper-50 flex items-center justify-between gap-3 rounded-sm border px-3 py-2 text-sm"
                         >
                           <span className="text-ink-700">{pair.pair}</span>
-                          <span className="font-mono text-data text-ink-950">
+                          <span className="text-data text-ink-950 font-mono">
                             {pair.ratio}
                           </span>
                         </div>
@@ -1773,15 +1765,15 @@ export function DesignGallery() {
                 </div>
               </Section>
 
-              <footer className="border-t border-line pt-6 text-sm text-muted">
+              <footer className="border-line text-muted border-t pt-6 text-sm">
                 <p>ApplyPilot design system · Phase 1 · Light theme only.</p>
                 <p className="mt-1">
                   Tokens live in{" "}
-                  <code className="rounded-xs bg-paper-100 px-1 py-0.5 font-mono text-xs">
+                  <code className="bg-paper-100 rounded-xs px-1 py-0.5 font-mono text-xs">
                     src/app/globals.css
                   </code>
                   . Components live in{" "}
-                  <code className="rounded-xs bg-paper-100 px-1 py-0.5 font-mono text-xs">
+                  <code className="bg-paper-100 rounded-xs px-1 py-0.5 font-mono text-xs">
                     src/components
                   </code>
                   .

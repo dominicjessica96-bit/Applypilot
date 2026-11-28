@@ -6,10 +6,7 @@ function Label({ className, ...props }: React.ComponentProps<"label">) {
   return (
     <label
       data-slot="label"
-      className={cn(
-        "text-sm font-medium text-ink-900 select-none",
-        className,
-      )}
+      className={cn("text-ink-900 text-sm font-medium select-none", className)}
       {...props}
     />
   );
@@ -44,7 +41,7 @@ function Field({
       <Label htmlFor={htmlFor}>
         {label}
         {optional ? (
-          <span className="ml-1.5 font-normal text-muted">(optional)</span>
+          <span className="text-muted ml-1.5 font-normal">(optional)</span>
         ) : null}
       </Label>
       {children}
@@ -52,13 +49,13 @@ function Field({
         <p
           id={`${htmlFor}-error`}
           role="alert"
-          className="flex items-start gap-1.5 text-sm text-danger-700"
+          className="text-danger-700 flex items-start gap-1.5 text-sm"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </p>
       ) : hint ? (
-        <p id={`${htmlFor}-hint`} className="text-sm text-muted">
+        <p id={`${htmlFor}-hint`} className="text-muted text-sm">
           {hint}
         </p>
       ) : null}
@@ -69,7 +66,11 @@ function Field({
 const controlBase =
   "w-full rounded-sm border border-line-strong bg-surface text-sm text-foreground shadow-xs transition-colors duration-[120ms] ease-brand placeholder:text-ink-300 hover:border-ink-300 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:border-line disabled:bg-paper-100 disabled:text-muted disabled:shadow-none aria-invalid:border-danger-700 aria-invalid:focus-visible:outline-danger-700";
 
-function Input({ className, type = "text", ...props }: React.ComponentProps<"input">) {
+function Input({
+  className,
+  type = "text",
+  ...props
+}: React.ComponentProps<"input">) {
   return (
     <input
       data-slot="input"
@@ -90,7 +91,11 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   );
 }
 
-function Select({ className, children, ...props }: React.ComponentProps<"select">) {
+function Select({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"select">) {
   return (
     <div className="relative">
       <select
@@ -101,7 +106,7 @@ function Select({ className, children, ...props }: React.ComponentProps<"select"
         {children}
       </select>
       <ChevronDown
-        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted"
+        className="text-muted pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
         aria-hidden="true"
       />
     </div>
@@ -128,7 +133,7 @@ function CharacterCounter({
         className,
       )}
     >
-      <span className="font-mono text-data">{value}</span> / {max}
+      <span className="text-data font-mono">{value}</span> / {max}
       {over ? " — over the limit" : ""}
     </p>
   );

@@ -54,12 +54,12 @@ function FitSummary({
     <div
       data-slot="fit-summary"
       className={cn(
-        "rounded-md border border-line bg-surface p-5 shadow-sm",
+        "border-line bg-surface rounded-md border p-5 shadow-sm",
         className,
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-micro uppercase text-muted">Evidence summary</p>
+        <p className="text-micro text-muted uppercase">Evidence summary</p>
         <StatusPill status={status ?? computedStatus} />
       </div>
 
@@ -71,14 +71,14 @@ function FitSummary({
               key={row.label}
               className="flex items-center justify-between gap-3 text-sm"
             >
-              <dt className="flex items-center gap-2 text-ink-700">
+              <dt className="text-ink-700 flex items-center gap-2">
                 <Icon
                   className={cn("size-4 shrink-0", row.tone)}
                   aria-hidden="true"
                 />
                 {row.label}
               </dt>
-              <dd className="font-mono text-data font-medium text-ink-950">
+              <dd className="text-data text-ink-950 font-mono font-medium">
                 {row.count}
               </dd>
             </div>
@@ -86,7 +86,7 @@ function FitSummary({
         })}
       </dl>
 
-      <p className="mt-4 border-t border-line pt-3 text-xs leading-5 text-muted">
+      <p className="border-line text-muted mt-4 border-t pt-3 text-xs leading-5">
         Based on {total} requirement{total === 1 ? "" : "s"}. This is an
         evidence count, not a score or a probability.
         {verifiedAt ? ` Profile verified ${verifiedAt}.` : null}

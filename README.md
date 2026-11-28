@@ -32,7 +32,7 @@ AI generation must not invent dates, metrics, employers, skills, or outcomes. Th
 
 - [Next.js](https://nextjs.org) 16 (App Router, Cache Components) with React 19 and TypeScript
 - Tailwind CSS 4 with a custom design-token layer and Radix primitives
-- PostgreSQL 17 via Docker locally and [Neon](https://neon.com) free tier in production, with Drizzle ORM
+- PostgreSQL locally via embedded [PGlite](https://pglite.dev) and [Neon](https://neon.com) free tier in production, with Drizzle ORM and drizzle-kit
 - [Better Auth](https://www.better-auth.com) for email/password auth, verification, and password reset
 - [Cloudflare R2](https://www.cloudflare.com/developer-platform/r2/) for private CV and artifact storage
 - [Resend](https://resend.com) for transactional email
@@ -62,12 +62,83 @@ Requires Node.js 22 LTS.
 
 ```bash
 npm install
+cp .env.example .env.local     # optional; set BETTER_AUTH_SECRET for stable sessions
+npm run db:migrate
 npm run dev
 ```
 
+No database server is required. Without `DATABASE_URL`, the app uses an embedded
+PostgreSQL database (PGlite) stored in `%LOCALAPPDATA%\ApplyPilot\pglite` on
+Windows and `.data/pglite` in the project on macOS and Linux. Set `PGLITE_PATH`
+to move it. To use a real Postgres instead, set `DATABASE_URL` in `.env.local`.
+
 Open [http://localhost:3000](http://localhost:3000) for the landing page, or [http://localhost:3000/design](http://localhost:3000/design) for the design-system gallery.
 
+### Accounts and email
+
+Sign up at `/sign-up`. Without a `RESEND_API_KEY`, the verification and password
+reset links print in the terminal running `npm run dev` — copy the link into your
+browser. With Resend configured, the emails are sent normally.
+
+### Scripts
+
 ```bash
-npm run typecheck   # generate route types, then run tsc
+npm run dev          # development server
+npm run verify       # lint + typecheck + tests + production build
+npm run test         # isolation and repository tests (in-memory database)
+npm run typecheck    # generate route types, then run tsc
 npm run lint
+npm run format
+npm run db:generate  # create a migration after changing the schema
+npm run db:migrate   # apply migrations to the configured database
+npm run db:studio    # inspect data with Drizzle Studio
+npm run db:purge     # permanently remove accounts deleted more than 24h ago
 ```
+
+`npm run db:purge` is the retention step promised in the privacy notice. Run it
+on a schedule (for example, a daily cron job) against the production database.
+It deletes the auth user row, which cascades to profile, CV, preference, and
+application rows, and removes the account's files from R2.
+
+### Tests
+
+Tests run against an in-memory PGlite database and never touch local data. Every
+repository has a two-user isolation test: user B must not be able to read,
+update, or delete user A's rows. Storage tests assert that object keys are
+scoped to the owner and that traversal attempts are rejected.
+
+### Authorization model
+
+There is no row-level security. Every query is scoped by `user_id` in the
+repository layer, and every protected page and server action calls
+`requireSession()`, which reads the session from Better Auth and never accepts a
+user id from the client. `src/proxy.ts` only performs optimistic, cookie-only
+redirects; it is not an authorization boundary.
+
+## Deployment
+
+The pilot targets Vercel Hobby with a free Neon database.
+
+1. Create a Neon project (region `eu-central-1`) and copy its pooled connection
+   string into `DATABASE_URL`.
+2. Create a private Cloudflare R2 bucket and an API token with object read/write
+   access. Set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and
+   `R2_BUCKET`.
+3. Create a Resend account, verify a sending domain, and set `RESEND_API_KEY`
+   and `EMAIL_FROM`.
+4. Set `BETTER_AUTH_SECRET` (32+ characters), `BETTER_AUTH_URL`, and
+   `NEXT_PUBLIC_APP_URL` to the deployed origin.
+5. Import the repository into Vercel, add the same variables, and deploy.
+6. Run `npm run db:migrate` once against the Neon database, then schedule
+   `npm run db:purge` (for example, a daily Vercel Cron Job) to honour the
+   24-hour deletion promise.
+
+Production refuses to start without `BETTER_AUTH_SECRET`. If Resend or R2 keys
+are missing, the app still runs: verification links print to the server log and
+file uploads return a clear "storage not configured" error.
+
+CI runs lint, typecheck, tests, and a production build on every push and pull
+request (`.github/workflows/ci.yml`). Tests use an in-memory database and need
+no services.
+
+
