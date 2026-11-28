@@ -129,7 +129,7 @@ export default async function SettingsPage() {
             <div className="flex items-center justify-between gap-3">
               <span className="text-muted">File storage</span>
               <Badge variant={isStorageConfigured ? "success" : "warning"}>
-                {isStorageConfigured ? "R2 connected" : "Not configured"}
+                {isStorageConfigured ? "Vercel Blob" : "Not configured"}
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-3">

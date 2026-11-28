@@ -4,6 +4,10 @@
  */
 // Vitest sets NODE_ENV=test before setup files run.
 process.env.PGLITE_PATH = "memory://";
+
+// Tests truncate every table between runs. Never allow a developer's shell or
+// .env file to point them at a real database.
+delete process.env.DATABASE_URL;
 process.env.BETTER_AUTH_SECRET =
   "test-only-secret-that-is-long-enough-for-better-auth";
 process.env.BETTER_AUTH_URL = "http://localhost:3000";

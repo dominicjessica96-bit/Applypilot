@@ -30,7 +30,7 @@ The rule that overrides everything: **never trade factual accuracy or workspace 
 | Database | **PostgreSQL 17** — Docker locally, **Neon free tier** for the deployed app | Local dev is free and offline; Neon is a permanent free hosted Postgres with no credit card and no subscription | Locked |
 | ORM | **Drizzle ORM + drizzle-kit** | Light, SQL-first, Neon-friendly, first-class Better Auth adapter, and Drizzle Studio for browsing data | Locked |
 | Auth | **Better Auth** (self-hosted, open source) | Free forever; email/password, verification, reset, OAuth, passkeys and 2FA later; scrypt hashing; Drizzle adapter | Locked |
-| Storage | **Cloudflare R2** (private bucket) | 10 GB free, free egress, S3-compatible presigned uploads and downloads | Locked |
+| Storage | **Vercel Blob** (private store) | 1 GB free on Hobby, no card, presigned PUT/GET with content-type and size limits enforced at the CDN. Replaced Cloudflare R2, which now requires a card on file even for the free tier. | Locked |
 | Email | **Resend + React Email** | 3,000 emails/month free (100/day), simple API, good deliverability | Locked |
 | Hosting | **Vercel Hobby** (`fra1`) + Neon (`eu-central-1`) | Zero-config Next.js deploy; Hobby is non-commercial, Pro is $20/month if the pilot becomes commercial | Proposed |
 | AI | **Vercel AI SDK 7 + Anthropic primary / OpenAI fallback**, structured outputs via Zod | Provider-portable; schema-validated output; easy fixture mode for tests | Locked |
@@ -54,7 +54,7 @@ Supabase was removed. It does have a free tier, but it bundles database, auth, a
 | Database (deployed) | Neon | 1 GB storage per project, 100 CU-hours/project, 5 GB egress, 100 projects, compute sleeps after 5 min | No |
 | ORM / migrations | Drizzle ORM + drizzle-kit | Open source | No |
 | Auth | Better Auth | Open source, self-hosted | No |
-| File storage | Cloudflare R2 | 10 GB-month, 1M Class A ops, 10M Class B ops, free egress | No |
+| File storage | Vercel Blob (private store) | 1 GB-month, 10 GB data transfer, presigned uploads | No |
 | Email | Resend | 3,000 emails/month, 100/day | No |
 | Hosting | Vercel Hobby | 1M function invocations, 4 CPU-hours, 100 GB transfer | No |
 | Rate limiting | Upstash Redis | Free tier | No |
@@ -466,11 +466,7 @@ All mutation inputs are parsed with Zod on the server. Every action re-checks th
 DATABASE_URL=postgresql://applypilot:applypilot@localhost:5432/applypilot
 BETTER_AUTH_SECRET=              # openssl rand -base64 32
 BETTER_AUTH_URL=http://localhost:3000
-R2_ACCOUNT_ID=
-R2_ACCESS_KEY_ID=
-R2_SECRET_ACCESS_KEY=
-R2_BUCKET=applypilot-private
-R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+BLOB_READ_WRITE_TOKEN=          # private Vercel Blob store
 RESEND_API_KEY=
 EMAIL_FROM=ApplyPilot <no-reply@yourdomain.com>
 LLM_PROVIDER=anthropic          # anthropic | openai | fixture
@@ -493,7 +489,7 @@ FEATURE_SCORE=false
 - Validate env at boot with Zod; fail fast in production.
 - Only `NEXT_PUBLIC_*` reaches the client; everything else is server-only.
 - Local uses Docker Postgres; preview and production use separate Neon projects or branches. Never point preview at production data.
-- Rotate database, R2, Resend, Better Auth, and LLM secrets after the pilot.
+- Rotate database, Blob, Resend, Better Auth, and LLM secrets after the pilot.
 
 ## 12. Observability
 

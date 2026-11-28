@@ -24,11 +24,7 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(1).default("ApplyPilot <onboarding@resend.dev>"),
 
-  R2_ACCOUNT_ID: z.string().min(1).optional(),
-  R2_ACCESS_KEY_ID: z.string().min(1).optional(),
-  R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
-  R2_BUCKET: z.string().min(1).optional(),
-  R2_ENDPOINT: z.string().url().optional(),
+  BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -57,12 +53,7 @@ export const authSecret = raw.BETTER_AUTH_SECRET ?? DEVELOPMENT_SECRET;
 
 export const isEmailConfigured = Boolean(raw.RESEND_API_KEY);
 
-export const isStorageConfigured = Boolean(
-  raw.R2_ACCOUNT_ID &&
-  raw.R2_ACCESS_KEY_ID &&
-  raw.R2_SECRET_ACCESS_KEY &&
-  raw.R2_BUCKET,
-);
+export const isStorageConfigured = Boolean(raw.BLOB_READ_WRITE_TOKEN);
 
 export function defaultPglitePath(): string {
   if (raw.PGLITE_PATH) return raw.PGLITE_PATH;

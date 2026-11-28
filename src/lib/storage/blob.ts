@@ -1,20 +1,13 @@
 import { randomUUID } from "node:crypto";
 
-import {
-  DeleteObjectsCommand,
-  GetObjectCommand,
-  ListObjectsV2Command,
-  PutObjectCommand,
-  S3Client,
-} from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { del, issueSignedToken, list, presignUrl } from "@vercel/blob";
 
-import { env, isStorageConfigured } from "@/lib/env";
+import { isStorageConfigured } from "@/lib/env";
 
 export class StorageNotConfiguredError extends Error {
   constructor() {
     super(
-      "File storage is not configured. Add the R2_* environment variables to enable uploads.",
+      "File storage is not configured. Add BLOB_READ_WRITE_TOKEN to enable uploads.",
     );
     this.name = "StorageNotConfiguredError";
   }
@@ -27,24 +20,14 @@ export class StorageKeyError extends Error {
   }
 }
 
-let cachedClient: S3Client | null = null;
+/** CVs are small; anything larger is a mistake or an attack. */
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
-function client(): S3Client {
+/** A signed token is a bearer credential, so keep its life short. */
+const MAX_URL_TTL_SECONDS = 15 * 60;
+
+function requireStorage(): void {
   if (!isStorageConfigured) throw new StorageNotConfiguredError();
-  if (cachedClient) return cachedClient;
-
-  cachedClient = new S3Client({
-    region: "auto",
-    endpoint:
-      env.R2_ENDPOINT ??
-      `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-    credentials: {
-      accessKeyId: env.R2_ACCESS_KEY_ID!,
-      secretAccessKey: env.R2_SECRET_ACCESS_KEY!,
-    },
-  });
-
-  return cachedClient;
 }
 
 export function storageStatus(): "configured" | "not_configured" {
@@ -94,6 +77,17 @@ export function assertUserKey(userId: string, key: string): void {
   }
 }
 
+function urlExpiry(expiresIn?: number): number {
+  const seconds = Math.min(expiresIn ?? MAX_URL_TTL_SECONDS, MAX_URL_TTL_SECONDS);
+
+  return Date.now() + seconds * 1000;
+}
+
+/**
+ * Presigned PUT for the browser. The content type and size limit are embedded
+ * in the signature, so the CDN rejects a body that does not match — the client
+ * cannot talk its way past them.
+ */
 export async function createUploadUrl(input: {
   userId: string;
   key: string;
@@ -101,16 +95,30 @@ export async function createUploadUrl(input: {
   expiresIn?: number;
 }): Promise<string> {
   assertUserKey(input.userId, input.key);
+  requireStorage();
 
-  const command = new PutObjectCommand({
-    Bucket: env.R2_BUCKET,
-    Key: input.key,
-    ContentType: input.contentType,
+  const validUntil = urlExpiry(input.expiresIn);
+
+  const token = await issueSignedToken({
+    pathname: input.key,
+    operations: ["put"],
+    allowedContentTypes: [input.contentType],
+    maximumSizeInBytes: MAX_UPLOAD_BYTES,
+    validUntil,
   });
 
-  return getSignedUrl(client(), command, {
-    expiresIn: input.expiresIn ?? 300,
+  const { presignedUrl } = await presignUrl(token, {
+    operation: "put",
+    pathname: input.key,
+    access: "private",
+    validUntil,
+    allowedContentTypes: [input.contentType],
+    maximumSizeInBytes: MAX_UPLOAD_BYTES,
+    addRandomSuffix: false,
+    allowOverwrite: false,
   });
+
+  return presignedUrl;
 }
 
 export async function createDownloadUrl(input: {
@@ -119,15 +127,24 @@ export async function createDownloadUrl(input: {
   expiresIn?: number;
 }): Promise<string> {
   assertUserKey(input.userId, input.key);
+  requireStorage();
 
-  const command = new GetObjectCommand({
-    Bucket: env.R2_BUCKET,
-    Key: input.key,
+  const validUntil = urlExpiry(input.expiresIn);
+
+  const token = await issueSignedToken({
+    pathname: input.key,
+    operations: ["get"],
+    validUntil,
   });
 
-  return getSignedUrl(client(), command, {
-    expiresIn: input.expiresIn ?? 300,
+  const { presignedUrl } = await presignUrl(token, {
+    operation: "get",
+    pathname: input.key,
+    access: "private",
+    validUntil,
   });
+
+  return presignedUrl;
 }
 
 /**
@@ -138,36 +155,19 @@ export async function deleteUserObjects(userId: string): Promise<number> {
   if (!isStorageConfigured) return 0;
 
   const prefix = `users/${userId}/`;
-  let continuationToken: string | undefined;
+  let cursor: string | undefined;
   let deleted = 0;
 
   do {
-    const list = await client().send(
-      new ListObjectsV2Command({
-        Bucket: env.R2_BUCKET,
-        Prefix: prefix,
-        ContinuationToken: continuationToken,
-      }),
-    );
+    const page = await list({ prefix, cursor });
 
-    const keys = (list.Contents ?? [])
-      .map((object) => object.Key)
-      .filter((key): key is string => Boolean(key));
-
-    if (keys.length > 0) {
-      await client().send(
-        new DeleteObjectsCommand({
-          Bucket: env.R2_BUCKET,
-          Delete: { Objects: keys.map((Key) => ({ Key })) },
-        }),
-      );
-      deleted += keys.length;
+    if (page.blobs.length > 0) {
+      await del(page.blobs.map((blob) => blob.url));
+      deleted += page.blobs.length;
     }
 
-    continuationToken = list.IsTruncated
-      ? list.NextContinuationToken
-      : undefined;
-  } while (continuationToken);
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
 
   return deleted;
 }

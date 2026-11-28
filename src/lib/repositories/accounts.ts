@@ -3,7 +3,7 @@ import { and, eq, isNotNull, lte } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
 import { profiles } from "@/lib/db/schema/app";
-import { deleteUserObjects } from "@/lib/storage/r2";
+import { deleteUserObjects } from "@/lib/storage/blob";
 
 export type PurgeResult = {
   purged: string[];

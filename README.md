@@ -34,7 +34,7 @@ AI generation must not invent dates, metrics, employers, skills, or outcomes. Th
 - Tailwind CSS 4 with a custom design-token layer and Radix primitives
 - PostgreSQL locally via embedded [PGlite](https://pglite.dev) and [Neon](https://neon.com) free tier in production, with Drizzle ORM and drizzle-kit
 - [Better Auth](https://www.better-auth.com) for email/password auth, verification, and password reset
-- [Cloudflare R2](https://www.cloudflare.com/developer-platform/r2/) for private CV and artifact storage
+- [Vercel Blob](https://vercel.com/docs/vercel-blob) (private store, presigned uploads) for CV and artifact storage
 - [Resend](https://resend.com) for transactional email
 - Vercel AI SDK with Anthropic as the primary model provider and OpenAI as fallback (planned)
 
@@ -67,10 +67,11 @@ npm run db:migrate
 npm run dev
 ```
 
-No database server is required. Without `DATABASE_URL`, the app uses an embedded
+No database server is required. Local development always uses an embedded
 PostgreSQL database (PGlite) stored in `%LOCALAPPDATA%\ApplyPilot\pglite` on
 Windows and `.data/pglite` in the project on macOS and Linux. Set `PGLITE_PATH`
-to move it. To use a real Postgres instead, set `DATABASE_URL` in `.env.local`.
+to move it. A `DATABASE_URL` in your shell is ignored locally: hosted migrations
+use a separate `.env.neon` file and `npm run db:migrate:neon`.
 
 Open [http://localhost:3000](http://localhost:3000) for the landing page, or [http://localhost:3000/design](http://localhost:3000/design) for the design-system gallery.
 
@@ -90,7 +91,8 @@ npm run typecheck    # generate route types, then run tsc
 npm run lint
 npm run format
 npm run db:generate  # create a migration after changing the schema
-npm run db:migrate   # apply migrations to the configured database
+npm run db:migrate   # apply migrations to the local embedded database
+npm run db:migrate:neon  # apply migrations to the hosted database in .env.neon
 npm run db:studio    # inspect data with Drizzle Studio
 npm run db:purge     # permanently remove accounts deleted more than 24h ago
 ```
@@ -98,7 +100,7 @@ npm run db:purge     # permanently remove accounts deleted more than 24h ago
 `npm run db:purge` is the retention step promised in the privacy notice. Run it
 on a schedule (for example, a daily cron job) against the production database.
 It deletes the auth user row, which cascades to profile, CV, preference, and
-application rows, and removes the account's files from R2.
+application rows, and removes the account's files from Blob storage.
 
 ### Tests
 
@@ -120,20 +122,22 @@ redirects; it is not an authorization boundary.
 The pilot targets Vercel Hobby with a free Neon database.
 
 1. Create a Neon project (region `eu-central-1`) and copy its pooled connection
-   string into `DATABASE_URL`.
-2. Create a private Cloudflare R2 bucket and an API token with object read/write
-   access. Set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and
-   `R2_BUCKET`.
+   string into `.env.neon` (gitignored; see `.env.example`).
+2. Create a private Vercel Blob store (Vercel dashboard → Storage → Blob →
+   Private, or `vercel blob create-store applypilot-cv --access private --yes`)
+   and connect it to the project. This sets `BLOB_READ_WRITE_TOKEN`; run
+   `vercel env pull` to get it locally.
 3. Create a Resend account, verify a sending domain, and set `RESEND_API_KEY`
    and `EMAIL_FROM`.
 4. Set `BETTER_AUTH_SECRET` (32+ characters), `BETTER_AUTH_URL`, and
    `NEXT_PUBLIC_APP_URL` to the deployed origin.
-5. Import the repository into Vercel, add the same variables, and deploy.
-6. Run `npm run db:migrate` once against the Neon database, then schedule
+5. Import the repository into Vercel, add the same variables (including
+   `DATABASE_URL`), and deploy.
+6. Run `npm run db:migrate:neon` once from your machine, then schedule
    `npm run db:purge` (for example, a daily Vercel Cron Job) to honour the
    24-hour deletion promise.
 
-Production refuses to start without `BETTER_AUTH_SECRET`. If Resend or R2 keys
+Production refuses to start without `BETTER_AUTH_SECRET`. If Resend or Blob keys
 are missing, the app still runs: verification links print to the server log and
 file uploads return a clear "storage not configured" error.
 

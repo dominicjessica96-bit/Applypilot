@@ -7,7 +7,7 @@ import {
   buildUserKey,
   createDownloadUrl,
   createUploadUrl,
-} from "@/lib/storage/r2";
+} from "@/lib/storage/blob";
 
 describe("storage keys", () => {
   it("builds a key under the owner's prefix", () => {
@@ -68,7 +68,7 @@ describe("storage keys", () => {
     ).rejects.toBeInstanceOf(StorageKeyError);
   });
 
-  it("fails clearly when R2 is not configured", async () => {
+  it("fails clearly when storage is not configured", async () => {
     const ownKey = buildUserKey("user-a", "cv.pdf");
 
     await expect(
