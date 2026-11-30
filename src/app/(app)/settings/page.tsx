@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { isEmailConfigured, isStorageConfigured } from "@/lib/env";
+import { emailProvider } from "@/lib/email/send";
 import { listAuditEvents } from "@/lib/repositories/audit";
 import { requireSession } from "@/lib/session";
 
@@ -123,7 +124,11 @@ export default async function SettingsPage() {
             <div className="flex items-center justify-between gap-3">
               <span className="text-muted">Email delivery</span>
               <Badge variant={isEmailConfigured ? "success" : "neutral"}>
-                {isEmailConfigured ? "Resend" : "Dev console"}
+                {emailProvider() === "resend"
+                  ? "Resend"
+                  : emailProvider() === "brevo"
+                    ? "Brevo"
+                    : "Dev console"}
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-3">
@@ -138,8 +143,8 @@ export default async function SettingsPage() {
             </div>
             <p className="bg-paper-100 text-muted rounded-sm p-3">
               {isEmailConfigured
-                ? "Verification and reset emails are sent through Resend."
-                : "Verification and reset links print in the server terminal until Resend keys are added."}
+                ? `Verification and reset emails are sent through ${emailProvider() === "brevo" ? "Brevo" : "Resend"}.`
+                : "Verification and reset links print in the server terminal until an email key is added."}
             </p>
           </CardContent>
         </Card>

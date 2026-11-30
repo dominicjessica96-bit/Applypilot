@@ -31,7 +31,7 @@ The rule that overrides everything: **never trade factual accuracy or workspace 
 | ORM | **Drizzle ORM + drizzle-kit** | Light, SQL-first, Neon-friendly, first-class Better Auth adapter, and Drizzle Studio for browsing data | Locked |
 | Auth | **Better Auth** (self-hosted, open source) | Free forever; email/password, verification, reset, OAuth, passkeys and 2FA later; scrypt hashing; Drizzle adapter | Locked |
 | Storage | **Vercel Blob** (private store) | 1 GB free on Hobby, no card, presigned PUT/GET with content-type and size limits enforced at the CDN. Replaced Cloudflare R2, which now requires a card on file even for the free tier. | Locked |
-| Email | **Resend + React Email** | 3,000 emails/month free (100/day), simple API, good deliverability | Locked |
+| Email | **Brevo + React Email** (Resend as an alternative) | Free 300/day, no card, and one verified sender address is enough — no domain or DNS. Resend is kept as an option but needs a verified domain to reach anyone other than the account owner. | Locked |
 | Hosting | **Vercel Hobby** (`fra1`) + Neon (`eu-central-1`) | Zero-config Next.js deploy; Hobby is non-commercial, Pro is $20/month if the pilot becomes commercial | Proposed |
 | AI | **Vercel AI SDK 7 + Anthropic primary / OpenAI fallback**, structured outputs via Zod | Provider-portable; schema-validated output; easy fixture mode for tests | Locked |
 | CV parsing | **`unpdf` (PDF) + `mammoth` (DOCX) + magic-byte validation** | Serverless-safe; no OCR in MVP (scanned files are rejected with guidance) | Locked |
@@ -55,7 +55,7 @@ Supabase was removed. It does have a free tier, but it bundles database, auth, a
 | ORM / migrations | Drizzle ORM + drizzle-kit | Open source | No |
 | Auth | Better Auth | Open source, self-hosted | No |
 | File storage | Vercel Blob (private store) | 1 GB-month, 10 GB data transfer, presigned uploads | No |
-| Email | Resend | 3,000 emails/month, 100/day | No |
+| Email | Brevo | 300 emails/day, no card, sender-address verification only | No |
 | Hosting | Vercel Hobby | 1M function invocations, 4 CPU-hours, 100 GB transfer | No |
 | Rate limiting | Upstash Redis | Free tier | No |
 | Error monitoring | Sentry | Free tier | No |
@@ -467,6 +467,7 @@ DATABASE_URL=postgresql://applypilot:applypilot@localhost:5432/applypilot
 BETTER_AUTH_SECRET=              # openssl rand -base64 32
 BETTER_AUTH_URL=http://localhost:3000
 BLOB_READ_WRITE_TOKEN=          # private Vercel Blob store
+BREVO_API_KEY=
 RESEND_API_KEY=
 EMAIL_FROM=ApplyPilot <no-reply@yourdomain.com>
 LLM_PROVIDER=anthropic          # anthropic | openai | fixture

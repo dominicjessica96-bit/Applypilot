@@ -22,6 +22,7 @@ const envSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),
 
   RESEND_API_KEY: z.string().min(1).optional(),
+  BREVO_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(1).default("ApplyPilot <onboarding@resend.dev>"),
 
   BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
@@ -51,7 +52,9 @@ const DEVELOPMENT_SECRET =
 
 export const authSecret = raw.BETTER_AUTH_SECRET ?? DEVELOPMENT_SECRET;
 
-export const isEmailConfigured = Boolean(raw.RESEND_API_KEY);
+export const isEmailConfigured = Boolean(
+  raw.RESEND_API_KEY ?? raw.BREVO_API_KEY,
+);
 
 export const isStorageConfigured = Boolean(raw.BLOB_READ_WRITE_TOKEN);
 

@@ -35,7 +35,7 @@ AI generation must not invent dates, metrics, employers, skills, or outcomes. Th
 - PostgreSQL locally via embedded [PGlite](https://pglite.dev) and [Neon](https://neon.com) free tier in production, with Drizzle ORM and drizzle-kit
 - [Better Auth](https://www.better-auth.com) for email/password auth, verification, and password reset
 - [Vercel Blob](https://vercel.com/docs/vercel-blob) (private store, presigned uploads) for CV and artifact storage
-- [Resend](https://resend.com) for transactional email
+- [Brevo](https://www.brevo.com) transactional email (Resend supported as an alternative)
 - Vercel AI SDK with Anthropic as the primary model provider and OpenAI as fallback (planned)
 
 ## Design system
@@ -77,9 +77,9 @@ Open [http://localhost:3000](http://localhost:3000) for the landing page, or [ht
 
 ### Accounts and email
 
-Sign up at `/sign-up`. Without a `RESEND_API_KEY`, the verification and password
-reset links print in the terminal running `npm run dev` — copy the link into your
-browser. With Resend configured, the emails are sent normally.
+Sign up at `/sign-up`. Without an email key, the verification and password
+reset links print in the terminal running `npm run dev` — copy the link into
+your browser. With Brevo or Resend configured, the emails are sent normally.
 
 ### Scripts
 
@@ -127,8 +127,9 @@ The pilot targets Vercel Hobby with a free Neon database.
    Private, or `vercel blob create-store applypilot-cv --access private --yes`)
    and connect it to the project. This sets `BLOB_READ_WRITE_TOKEN`; run
    `vercel env pull` to get it locally.
-3. Create a Resend account, verify a sending domain, and set `RESEND_API_KEY`
-   and `EMAIL_FROM`.
+3. Create a Brevo account, verify your sender address (Senders, Domains &
+   IPs → Senders), create an API key, and set `BREVO_API_KEY` and `EMAIL_FROM`
+   to that verified address. Resend works too if you verify a domain.
 4. Set `BETTER_AUTH_SECRET` (32+ characters), `BETTER_AUTH_URL`, and
    `NEXT_PUBLIC_APP_URL` to the deployed origin.
 5. Import the repository into Vercel, add the same variables (including
