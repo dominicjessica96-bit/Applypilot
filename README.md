@@ -28,6 +28,19 @@ Actively applying Nigerian graduates and professionals who already have a CV, kn
 
 AI generation must not invent dates, metrics, employers, skills, or outcomes. The verified career profile is the only source of candidate claims.
 
+### How the career profile is built
+
+The CV upload is a presigned PUT straight to private Blob storage. The server
+then reads the object back, so the browser's declared type is never trusted:
+magic bytes decide PDF vs DOCX → text extraction (`unpdf` / `mammoth`) →
+structured facts → review UI → verification snapshot.
+
+Extraction is currently **deterministic** (section headings, date ranges, bullets,
+and skills), so it works without an AI key and returns the same facts for the
+same file. The AI extractor will fill the same `DraftFact` shape, so the review
+UI, source quotes, and snapshot logic stay unchanged. Scanned or image-only PDFs
+are rejected with a clear message and a manual-entry fallback.
+
 ## Tech stack
 
 - [Next.js](https://nextjs.org) 16 (App Router, Cache Components) with React 19 and TypeScript
@@ -97,10 +110,9 @@ npm run db:studio    # inspect data with Drizzle Studio
 npm run db:purge     # permanently remove accounts deleted more than 24h ago
 ```
 
-`npm run db:purge` is the retention step promised in the privacy notice. Run it
-on a schedule (for example, a daily cron job) against the production database.
-It deletes the auth user row, which cascades to profile, CV, preference, and
-application rows, and removes the account's files from Blob storage.
+`npm run db:purge -- --hosted` runs the same purge against the Neon database
+(uses `.env.neon`). The production schedule is `/api/cron/purge`, which Vercel
+Cron calls daily; it requires `CRON_SECRET` and refuses to run without it.
 
 ### Tests
 
@@ -134,9 +146,10 @@ The pilot targets Vercel Hobby with a free Neon database.
    `NEXT_PUBLIC_APP_URL` to the deployed origin.
 5. Import the repository into Vercel, add the same variables (including
    `DATABASE_URL`), and deploy.
-6. Run `npm run db:migrate:neon` once from your machine, then schedule
-   `npm run db:purge` (for example, a daily Vercel Cron Job) to honour the
-   24-hour deletion promise.
+6. Run `npm run db:migrate:neon` once from your machine. The Vercel Cron entry
+   in `vercel.json` calls `/api/cron/purge` daily to honour the 24-hour deletion
+   promise; add a `CRON_SECRET` (16+ random characters) to the project so the
+   route accepts Vercel's `Authorization: Bearer` header.
 
 Production refuses to start without `BETTER_AUTH_SECRET`. If Resend or Blob keys
 are missing, the app still runs: verification links print to the server log and

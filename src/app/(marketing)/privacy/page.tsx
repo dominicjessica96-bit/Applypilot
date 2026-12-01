@@ -98,9 +98,9 @@ export default function PrivacyPage() {
           items={[
             "Vercel — application hosting and request logs.",
             "Neon — managed PostgreSQL database.",
-            "Cloudflare R2 — private file storage for CVs, accessed with short-lived signed links.",
-            "Resend — transactional email for verification and password resets.",
-            "A configured AI model provider — fact extraction, matching, and drafting.",
+            "Vercel Blob — private file storage for CVs, accessed with short-lived signed links.",
+            "Brevo — transactional email for verification and password resets.",
+            "An AI model provider, when AI features are enabled — fact extraction, matching, and drafting.",
           ]}
         />
         <p>
@@ -115,7 +115,7 @@ export default function PrivacyPage() {
         <p>
           Passwords are hashed, sessions are HTTP-only cookies, and every
           product query is scoped to the signed-in account. CV files live in a
-          private bucket and are reached only through short-lived signed links.
+          private store and are reached only through short-lived signed links.
           Access to production systems is limited to the operator.
         </p>
         <p>

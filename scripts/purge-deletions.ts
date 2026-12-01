@@ -1,10 +1,16 @@
 import { config } from "dotenv";
 
-config({ path: [".env.local", ".env"] });
+/**
+ * Purges against the embedded database by default. Pass `--hosted` to use the
+ * Neon connection in `.env.neon` instead.
+ */
+const hosted = process.argv.includes("--hosted");
+
+config({ path: hosted ? [".env.neon"] : [".env.local", ".env"] });
 
 /**
  * Deletes accounts whose deletion was requested more than 24 hours ago.
- * Usage: npm run db:purge [-- --hours 0]
+ * Usage: npm run db:purge [-- --hosted] [-- --hours 0]
  * `--hours` exists for testing; the production schedule should use the default.
  */
 const DEFAULT_RETENTION_HOURS = 24;

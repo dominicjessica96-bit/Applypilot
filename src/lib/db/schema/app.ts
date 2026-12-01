@@ -115,6 +115,8 @@ export const profileFacts = pgTable(
     sourcePage: integer("source_page"),
     confidence: real("confidence"),
     verified: boolean("verified").default(false).notNull(),
+    /** Document order from the source CV, so review matches reading order. */
+    position: integer("position").default(0).notNull(),
     version: integer("version").default(1).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
@@ -303,6 +305,7 @@ export const auditEvents = pgTable(
 
 export type Profile = typeof profiles.$inferSelect;
 export type CareerProfile = typeof careerProfiles.$inferSelect;
+export type ProfileSnapshot = typeof profileSnapshots.$inferSelect;
 export type ProfileFact = typeof profileFacts.$inferSelect;
 export type CvFile = typeof cvFiles.$inferSelect;
 export type JobPreferences = typeof jobPreferences.$inferSelect;

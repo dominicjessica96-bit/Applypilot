@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { del, issueSignedToken, list, presignUrl } from "@vercel/blob";
+import { del, get, issueSignedToken, list, presignUrl } from "@vercel/blob";
 
 import { isStorageConfigured } from "@/lib/env";
 
@@ -78,7 +78,10 @@ export function assertUserKey(userId: string, key: string): void {
 }
 
 function urlExpiry(expiresIn?: number): number {
-  const seconds = Math.min(expiresIn ?? MAX_URL_TTL_SECONDS, MAX_URL_TTL_SECONDS);
+  const seconds = Math.min(
+    expiresIn ?? MAX_URL_TTL_SECONDS,
+    MAX_URL_TTL_SECONDS,
+  );
 
   return Date.now() + seconds * 1000;
 }
@@ -145,6 +148,26 @@ export async function createDownloadUrl(input: {
   });
 
   return presignedUrl;
+}
+
+/** Reads a private object back for server-side validation and extraction. */
+export async function readObject(key: string): Promise<Uint8Array> {
+  requireStorage();
+
+  const result = await get(key, { access: "private" });
+
+  if (!result || result.statusCode !== 200) {
+    throw new Error("That file could not be read back from storage.");
+  }
+
+  const buffer = await new Response(result.stream).arrayBuffer();
+
+  return new Uint8Array(buffer);
+}
+
+export async function deleteObject(key: string): Promise<void> {
+  requireStorage();
+  await del(key);
 }
 
 /**

@@ -45,7 +45,9 @@
     "clsx": "^2.1.1",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
+    "file-type": "^22.3.0",
     "lucide-react": "^1.76.0",
+    "mammoth": "^1.13.0",
     "next": "16.4.6",
     "pg": "^8.23.1",
     "react": "19.3.0",
@@ -53,6 +55,7 @@
     "resend": "^6.40.1",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.0",
+    "unpdf": "^2.2.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

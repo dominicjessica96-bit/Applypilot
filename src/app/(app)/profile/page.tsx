@@ -12,10 +12,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { getCareerProfile } from "@/lib/repositories/career-profiles";
+import type { FactKind } from "@/lib/cv/types";
+import {
+  getCareerProfile,
+  listFacts,
+} from "@/lib/repositories/career-profiles";
+import { listCvFiles } from "@/lib/repositories/cv-files";
 import { requireSession } from "@/lib/session";
 
+import { CvUpload } from "./cv-upload";
+import { FactsReview, type FactView } from "./facts-review";
 import { ProfileForm } from "./profile-form";
 
 // Reads the session and the user's data on every request.
@@ -25,10 +31,39 @@ export const metadata: Metadata = {
   title: "Profile",
 };
 
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
 export default async function ProfilePage() {
   const { user, profile } = await requireSession();
-  const careerProfile = await getCareerProfile(user.id);
+  const [careerProfile, facts, cvFiles] = await Promise.all([
+    getCareerProfile(user.id),
+    listFacts(user.id),
+    listCvFiles(user.id),
+  ]);
+
   const links = profile.links ?? {};
+  const latestCv = cvFiles[0] ?? null;
+  const status = careerProfile?.status ?? "draft";
+
+  const factViews: FactView[] = facts.map((fact) => ({
+    id: fact.id,
+    kind: fact.kind as FactKind,
+    title: fact.title,
+    organization: fact.organization,
+    startDate: fact.startDate,
+    endDate: fact.endDate,
+    isCurrent: fact.isCurrent,
+    location: fact.location,
+    bullets: fact.bullets,
+    skills: fact.skills,
+    verified: fact.verified,
+    confidence: fact.confidence,
+    sourceQuote: fact.sourceQuote,
+  }));
 
   return (
     <>
@@ -74,28 +109,46 @@ export default async function ProfilePage() {
                 <CardTitle>Career profile</CardTitle>
                 <Badge
                   variant={
-                    careerProfile?.status === "verified" ? "success" : "neutral"
+                    status === "verified"
+                      ? "success"
+                      : facts.length > 0
+                        ? "warning"
+                        : "neutral"
                   }
                 >
-                  {careerProfile?.status === "verified"
+                  {status === "verified"
                     ? "Verified"
-                    : "Not started"}
+                    : facts.length > 0
+                      ? "In review"
+                      : "Not started"}
                 </Badge>
               </div>
               <CardDescription>
                 The facts your applications must be grounded in.
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <EmptyState
-                icon={FileText}
-                title="CV upload comes next"
-                description="You will upload a CV, review every extracted fact, and mark each one verified. Applications cannot use unverified facts."
-                className="px-4 py-8"
-              />
-              <p className="text-muted mt-3 text-sm leading-6">
-                Until then, keep your contact details accurate. We do not
-                generate content from an unverified profile.
+            <CardContent className="space-y-4">
+              {latestCv ? (
+                <p className="text-muted flex items-start gap-2 text-sm">
+                  <FileText
+                    className="mt-0.5 size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    <span className="text-ink-900 font-medium">
+                      {latestCv.originalName ?? "CV"}
+                    </span>{" "}
+                    · read {dateFormat.format(latestCv.createdAt)}
+                  </span>
+                </p>
+              ) : null}
+
+              <CvUpload willReplace={facts.length > 0} />
+
+              <p className="text-muted text-sm leading-6">
+                Your CV is stored privately and read once to build the facts
+                below. Every fact keeps the line it came from, so you can check
+                it before verifying.
               </p>
             </CardContent>
           </Card>
@@ -131,6 +184,38 @@ export default async function ProfilePage() {
           </Card>
         </div>
       </div>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1.5">
+              <CardTitle>Career profile facts</CardTitle>
+              <CardDescription>
+                Check every entry against your CV. Applications only use facts
+                you have verified.
+              </CardDescription>
+            </div>
+            {facts.length > 0 ? (
+              <p className="text-muted text-sm">
+                <span className="text-data font-mono">{facts.length}</span>{" "}
+                {facts.length === 1 ? "entry" : "entries"}
+              </p>
+            ) : null}
+          </div>
+        </CardHeader>
+        <CardContent>
+          <FactsReview
+            facts={factViews}
+            status={status}
+            revision={careerProfile?.currentRevision ?? 0}
+            verifiedAt={
+              careerProfile?.verifiedAt
+                ? dateFormat.format(careerProfile.verifiedAt)
+                : null
+            }
+          />
+        </CardContent>
+      </Card>
     </>
   );
 }

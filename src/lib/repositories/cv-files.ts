@@ -10,6 +10,8 @@ export type NewCvFile = {
   sizeBytes?: number;
   sha256?: string;
   pageCount?: number;
+  parseStatus?: "pending" | "processing" | "parsed" | "failed";
+  parseError?: string | null;
 };
 
 export async function listCvFiles(

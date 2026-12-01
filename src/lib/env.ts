@@ -26,6 +26,9 @@ const envSchema = z.object({
   EMAIL_FROM: z.string().min(1).default("ApplyPilot <onboarding@resend.dev>"),
 
   BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
+
+  /** Bearer token Vercel Cron sends to /api/cron/purge. */
+  CRON_SECRET: z.string().min(16).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
