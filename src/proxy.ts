@@ -5,6 +5,10 @@ import { NextResponse, type NextRequest } from "next/server";
  * Optimistic, cookie-only redirects. This runs before rendering and does not
  * touch the database. Every protected layout, page, and server action still
  * calls `requireSession()` so authorization never depends on this file.
+ *
+ * Only protected pages are redirected here. Sign-in and sign-up check for a
+ * real session themselves: redirecting them on cookie presence alone turned a
+ * stale cookie into an endless /sign-in <-> /dashboard loop.
  */
 const protectedPrefixes = [
   "/dashboard",
@@ -14,8 +18,6 @@ const protectedPrefixes = [
   "/applications",
   "/settings",
 ];
-
-const authPages = ["/sign-in", "/sign-up"];
 
 function isProtected(pathname: string): boolean {
   return protectedPrefixes.some(
@@ -33,10 +35,6 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(signIn);
   }
 
-  if (authPages.includes(pathname) && hasSessionCookie) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
-  }
-
   return NextResponse.next();
 }
 
@@ -48,7 +46,5 @@ export const config = {
     "/jobs/:path*",
     "/applications/:path*",
     "/settings/:path*",
-    "/sign-in",
-    "/sign-up",
   ],
 };

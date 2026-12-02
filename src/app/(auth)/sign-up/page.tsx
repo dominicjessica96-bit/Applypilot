@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 
+import { redirectIfSignedIn } from "@/lib/session";
+
 import { SignUpForm } from "./sign-up-form";
 
 export const metadata: Metadata = {
@@ -10,7 +12,9 @@ export const metadata: Metadata = {
     "Create a private ApplyPilot workspace and start with a verified career profile.",
 };
 
-export default function SignUpPage() {
+export default async function SignUpPage() {
+  await redirectIfSignedIn();
+
   return (
     <div>
       <div className="mb-6">

@@ -2,7 +2,7 @@
 
 import { createHash } from "node:crypto";
 
-import { revalidatePath } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 
@@ -237,8 +237,7 @@ export async function completeCvUploadAction(input: {
     },
   });
 
-  revalidatePath("/profile");
-  revalidatePath("/dashboard");
+  refreshCareerPages();
 
   return {
     ok: true,
@@ -348,6 +347,17 @@ function splitCsv(value: FormDataEntryValue | null): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Re-renders the pages that read career data. `revalidatePath` clears the
+ * server cache; `refresh()` updates the tab that made the change, which is what
+ * makes a finished upload appear without a manual reload.
+ */
+function refreshCareerPages(): void {
+  revalidatePath("/profile");
+  revalidatePath("/dashboard");
+  refresh();
+}
+
 function blankToNull(value: string): string | null {
   return value === "" ? null : value;
 }
@@ -418,8 +428,7 @@ export async function saveFactAction(
     requestId: context.requestId,
   });
 
-  revalidatePath("/profile");
-  revalidatePath("/dashboard");
+  refreshCareerPages();
 
   return {
     status: "success",
@@ -459,8 +468,7 @@ export async function deleteFactAction(
     requestId: context.requestId,
   });
 
-  revalidatePath("/profile");
-  revalidatePath("/dashboard");
+  refreshCareerPages();
 
   return { status: "success", message: "Entry removed." };
 }
@@ -486,8 +494,7 @@ export async function verifyCareerProfileAction(): Promise<FormState> {
       metadata: { revision: profile.currentRevision },
     });
 
-    revalidatePath("/profile");
-    revalidatePath("/dashboard");
+    refreshCareerPages();
 
     return {
       status: "success",

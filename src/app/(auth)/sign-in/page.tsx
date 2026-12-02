@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { redirectIfSignedIn } from "@/lib/session";
+
 import { SignInForm } from "./sign-in-form";
 
 export const instant = false;
@@ -19,6 +21,8 @@ export default async function SignInPage({
   }>;
 }) {
   const params = await searchParams;
+
+  await redirectIfSignedIn(params.next);
 
   return (
     <div>

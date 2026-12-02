@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { FileCheck2, Upload } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
@@ -23,7 +22,6 @@ function guessContentType(file: File): string {
 }
 
 export function CvUpload({ willReplace }: { willReplace: boolean }) {
-  const router = useRouter();
   const [file, setFile] = React.useState<File | null>(null);
   const [phase, setPhase] = React.useState<Phase>("idle");
   const [error, setError] = React.useState<string | null>(null);
@@ -96,7 +94,6 @@ export function CvUpload({ willReplace }: { willReplace: boolean }) {
       });
       setFile(null);
       setPhase("idle");
-      router.refresh();
     } catch {
       setError("The upload was interrupted. Try again.");
       setPhase("idle");
