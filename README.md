@@ -111,8 +111,11 @@ npm run db:purge     # permanently remove accounts deleted more than 24h ago
 ```
 
 `npm run db:purge -- --hosted` runs the same purge against the Neon database
-(uses `.env.neon`). The production schedule is `/api/cron/purge`, which Vercel
-Cron calls daily; it requires `CRON_SECRET` and refuses to run without it.
+(reads `.env.neon` for the connection and `.env.local` for the Blob token). It
+refuses to run when the token is missing, because deleting the rows without the
+files would break the retention promise. The production schedule is
+`/api/cron/purge`, which Vercel Cron calls daily; it requires `CRON_SECRET` and
+refuses to run without it.
 
 ### Tests
 

@@ -2,11 +2,14 @@ import { config } from "dotenv";
 
 /**
  * Purges against the embedded database by default. Pass `--hosted` to use the
- * Neon connection in `.env.neon` instead.
+ * Neon connection in `.env.neon` instead; `.env.local` is still read for the
+ * Blob token, so the account's CV files are deleted with its rows.
  */
 const hosted = process.argv.includes("--hosted");
 
-config({ path: hosted ? [".env.neon"] : [".env.local", ".env"] });
+config({
+  path: hosted ? [".env.neon", ".env.local"] : [".env.local", ".env"],
+});
 
 /**
  * Deletes accounts whose deletion was requested more than 24 hours ago.
@@ -30,6 +33,14 @@ function retentionHours(): number {
 async function main() {
   const { purgeDeletedAccounts } =
     await import("../src/lib/repositories/accounts");
+  const { storageStatus } = await import("../src/lib/storage/blob");
+
+  // Without a token the rows would go and the CV files would stay: refuse.
+  if (hosted && storageStatus() !== "configured") {
+    throw new Error(
+      "BLOB_READ_WRITE_TOKEN is missing. Purging now would delete the accounts but leave their CV files behind. Add the token to .env.local and run again.",
+    );
+  }
 
   const hours = retentionHours();
   const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000);
