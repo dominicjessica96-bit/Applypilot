@@ -15,6 +15,13 @@
       "when": 1796114743374,
       "tag": "0001_closed_the_spike",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796207875035,
+      "tag": "0002_phase4_jobs",
+      "breakpoints": true
     }
   ]
 }

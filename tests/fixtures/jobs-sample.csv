@@ -1,0 +1,5 @@
+title,company,source_url,location,work_mode,employment_type,seniority,source_name,source_terms_url,posted_at,expires_at,description
+"Senior Product Designer","Acme, Inc.",https://example.test/jobs/1,"Remote, Nigeria",remote,Full-time,Senior,Manual curation,https://example.test/terms,2026-11-20,2026-12-20,"<p>Design products for teams.</p>"
+Backend Engineer,Globex,https://example.test/jobs/2,Worldwide,remote,Contract,,Manual curation,,2026-11-25,,"<p>Build APIs.</p>
+<ul><li>Node</li></ul>"
+"Data Analyst",Initech,https://example.test/jobs/3,Lagos,hybrid,,,Manual curation,,,,<p>Analyse data.</p>

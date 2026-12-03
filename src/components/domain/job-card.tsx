@@ -1,5 +1,7 @@
 import * as React from "react";
+import Link from "next/link";
 import {
+  ArrowRight,
   Building2,
   Clock3,
   ExternalLink,
@@ -26,8 +28,13 @@ type JobCardProps = {
   employmentType?: string;
   posted?: string;
   source?: string;
+  sourceHref?: string | null;
   fit?: FitStatus | null;
   summary?: string;
+  mayBeClosed?: boolean;
+  viewHref?: string;
+  checkFitHref?: string;
+  saveSlot?: React.ReactNode;
   onView?: () => void;
   onCheckFit?: () => void;
   className?: string;
@@ -41,8 +48,13 @@ function JobCard({
   employmentType,
   posted,
   source,
+  sourceHref,
   fit = null,
   summary,
+  mayBeClosed = false,
+  viewHref,
+  checkFitHref,
+  saveSlot,
   onView,
   onCheckFit,
   className,
@@ -67,13 +79,16 @@ function JobCard({
               </span>
             </p>
           </div>
-          {fit ? (
-            <StatusPill status={fit} className="shrink-0" />
-          ) : (
-            <Badge variant="outline" className="shrink-0">
-              Fit not checked
-            </Badge>
-          )}
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            {fit ? (
+              <StatusPill status={fit} />
+            ) : (
+              <Badge variant="outline">Fit not checked</Badge>
+            )}
+            {mayBeClosed ? (
+              <Badge variant="warning">May be closed</Badge>
+            ) : null}
+          </div>
         </div>
 
         {workMode || employmentType ? (
@@ -92,24 +107,69 @@ function JobCard({
             "Check this job against your verified profile to see which requirements are supported by evidence."}
         </p>
         {posted || source ? (
-          <p className="text-muted mt-3 flex items-center gap-1.5 text-xs">
+          <p className="text-muted mt-3 flex flex-wrap items-center gap-1.5 text-xs">
             <Clock3 className="size-3.5" aria-hidden="true" />
             {posted ? `Posted ${posted}` : null}
             {posted && source ? <span aria-hidden="true">·</span> : null}
-            {source}
+            {source ? (
+              sourceHref ? (
+                <a
+                  href={sourceHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="focus-visible:outline-focus inline-flex items-center gap-1 rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  {source}
+                  <ExternalLink className="size-3" aria-hidden="true" />
+                </a>
+              ) : (
+                source
+              )
+            ) : null}
           </p>
         ) : null}
       </CardContent>
 
-      <CardFooter className="justify-between">
-        <Button variant="secondary" size="sm" onClick={onView}>
-          View job
-          <ExternalLink aria-hidden="true" />
-        </Button>
-        <Button size="sm" onClick={onCheckFit}>
-          <Sparkles aria-hidden="true" />
-          {fit ? "Review fit" : "Check fit"}
-        </Button>
+      <CardFooter className="flex-wrap justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {saveSlot}
+          {viewHref ? (
+            <Button asChild variant="secondary" size="sm">
+              <Link href={viewHref}>
+                View job
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+          ) : (
+            <Button variant="secondary" size="sm" onClick={onView}>
+              View job
+              <ExternalLink aria-hidden="true" />
+            </Button>
+          )}
+        </div>
+
+        {checkFitHref ? (
+          <Button asChild size="sm">
+            <Link href={checkFitHref}>
+              <Sparkles aria-hidden="true" />
+              {fit ? "Review fit" : "Check fit"}
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            onClick={onCheckFit}
+            disabled={!onCheckFit}
+            title={
+              onCheckFit
+                ? undefined
+                : "Fit analysis is the next build step after the job catalog."
+            }
+          >
+            <Sparkles aria-hidden="true" />
+            {fit ? "Review fit" : "Check fit"}
+          </Button>
+        )}
       </CardFooter>
     </Card>
   );

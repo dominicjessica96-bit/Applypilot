@@ -85,9 +85,9 @@ export default async function DashboardPage() {
           : "upcoming",
     },
     {
-      label: "Review matched jobs",
-      description: "See fit against verified facts, not guesses.",
-      status: "upcoming",
+      label: "Browse and save jobs",
+      description: "Sourced roles filtered by your preferences.",
+      status: hasPreferences ? "current" : "upcoming",
     },
     {
       label: "Prepare and submit",

@@ -1,20 +1,12 @@
 import { purgeDeletedAccounts } from "@/lib/repositories/accounts";
+import { isCronAuthorised } from "@/lib/security/cron";
 import { storageStatus } from "@/lib/storage/blob";
 
 /** Vercel Cron calls this once a day with `Authorization: Bearer $CRON_SECRET`. */
 const RETENTION_HOURS = 24;
 
-function authorised(request: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-
-  // No secret configured means the route stays closed rather than open.
-  if (!secret) return false;
-
-  return request.headers.get("authorization") === `Bearer ${secret}`;
-}
-
 export async function GET(request: Request) {
-  if (!authorised(request)) {
+  if (!isCronAuthorised(request)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 

@@ -189,16 +189,20 @@ export const jobPreferences = pgTable("job_preferences", {
     .notNull(),
 });
 
-export const jobSources = pgTable("job_sources", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  name: text("name").notNull(),
-  type: text("type").$type<"manual" | "api">().default("manual").notNull(),
-  termsUrl: text("terms_url"),
-  active: boolean("active").default(true).notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
+export const jobSources = pgTable(
+  "job_sources",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: text("name").notNull(),
+    type: text("type").$type<"manual" | "api">().default("manual").notNull(),
+    termsUrl: text("terms_url"),
+    active: boolean("active").default(true).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [uniqueIndex("job_sources_name_idx").on(table.name)],
+);
 
 export const jobs = pgTable(
   "jobs",
@@ -227,12 +231,20 @@ export const jobs = pgTable(
       .notNull(),
     contentHash: text("content_hash"),
     dedupeKey: text("dedupe_key").notNull().unique(),
+    /**
+     * Set only for a job a person pasted themselves. Those rows are visible to
+     * their owner and never enter the shared catalog.
+     */
+    createdByUserId: text("created_by_user_id").references(() => user.id, {
+      onDelete: "cascade",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
   },
   (table) => [
     index("jobs_status_expires_at_idx").on(table.status, table.expiresAt),
+    index("jobs_created_by_user_id_idx").on(table.createdByUserId),
   ],
 );
 
@@ -309,6 +321,9 @@ export type ProfileSnapshot = typeof profileSnapshots.$inferSelect;
 export type ProfileFact = typeof profileFacts.$inferSelect;
 export type CvFile = typeof cvFiles.$inferSelect;
 export type JobPreferences = typeof jobPreferences.$inferSelect;
+export type JobSource = typeof jobSources.$inferSelect;
+export type Job = typeof jobs.$inferSelect;
+export type JobStatus = Job["status"];
 export type Application = typeof applications.$inferSelect;
 export type AuditEvent = typeof auditEvents.$inferSelect;
 export type ApplicationStatus = Application["status"];

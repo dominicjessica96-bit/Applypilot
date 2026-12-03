@@ -13,7 +13,7 @@ Actively applying Nigerian graduates and professionals who already have a CV, kn
 1. **Account and consent** — Sign in with a private workspace and clear CV processing controls.
 2. **Verified career profile** — Upload a PDF/DOCX CV, extract structured facts, then review and confirm them.
 3. **Preferences** — Set target titles, location, work mode, and eligibility.
-4. **Job feed** — Browse sourced vacancies with title, employer, location, source link, freshness, and fit context.
+4. **Job feed** — Browse sourced vacancies filtered by those preferences, save the ones worth pursuing, or paste a job found elsewhere. Every imported card links back to its source.
 5. **Fit review** — See supported requirements, partial matches, missing evidence, and hard blockers. Scores (if shown) measure alignment, not hiring probability.
 6. **Application workspace** — Generate an editable CV and cover letter grounded only in verified facts; optionally draft screening answers.
 7. **Export and apply** — Download or copy materials, open the official application URL, submit outside ApplyPilot, then mark the job as applied.
@@ -94,6 +94,42 @@ Sign up at `/sign-up`. Without an email key, the verification and password
 reset links print in the terminal running `npm run dev` — copy the link into
 your browser. With Brevo or Resend configured, the emails are sent normally.
 
+### Job catalog
+
+The feed is seeded from public job APIs: Remotive, Jobicy, Working Nomads, and
+Himalayas. Roles open to Nigeria are ranked first; restricted roles stay in the
+catalog but appear below them. The full posting text is written to the private
+database for fit analysis and is never committed to this repository or rendered
+in full. The UI shows a short preview and links to the original posting.
+
+`npm run db:seed:jobs` fetches and upserts the catalog. It is idempotent:
+re-running it updates existing rows by company, title, and source URL instead of
+duplicating them.
+
+```bash
+npm run db:seed:jobs -- --dry-run --limit 12   # preview without writing
+npm run db:seed:jobs -- --limit 36             # local embedded database
+npm run db:seed:jobs -- --hosted --limit 36    # Neon database from .env.neon
+```
+
+For a curated file instead of the APIs, use `npm run db:import-jobs -- --file
+path/to/jobs.csv`. The required columns are `title`, `company`, and
+`source_url`; optional columns include `location`, `work_mode`,
+`employment_type`, `seniority`, `source_name`, `source_terms_url`, `posted_at`,
+`expires_at`, and `description`. Add `--dry-run` to validate the file without
+writing, and `--hosted` to target Neon. A bad row is reported with its line
+number and skipped as a whole.
+
+A pasted job is private to the person who pasted it: it is stored with
+`created_by_user_id`, excluded from the shared catalog, and auto-saved so it is
+easy to find. The optional fallback is described in the feed itself, so it needs
+no feature flag in this release.
+
+The shared catalog is cached with a `jobs` tag. The nightly expiry cron and an
+optional `--revalidate` flag on the seed/import scripts invalidate that tag.
+`--revalidate` needs `CRON_SECRET` and a URL: pass
+`--url https://your-app.vercel.app`, or set `REVALIDATE_URL`.
+
 ### Scripts
 
 ```bash
@@ -108,6 +144,8 @@ npm run db:migrate   # apply migrations to the local embedded database
 npm run db:migrate:neon  # apply migrations to the hosted database in .env.neon
 npm run db:studio    # inspect data with Drizzle Studio
 npm run db:purge     # permanently remove accounts deleted more than 24h ago
+npm run db:import-jobs  # import a curation CSV into the catalog
+npm run db:seed:jobs    # seed the catalog from public job APIs
 ```
 
 `npm run db:purge -- --hosted` runs the same purge against the Neon database
@@ -116,6 +154,11 @@ refuses to run when the token is missing, because deleting the rows without the
 files would break the retention promise. The production schedule is
 `/api/cron/purge`, which Vercel Cron calls daily; it requires `CRON_SECRET` and
 refuses to run without it.
+
+`/api/cron/jobs` runs daily to mark postings past their expiry date as
+`expired`, then invalidates the catalog cache. It uses the same `CRON_SECRET`.
+Vercel Hobby allows two daily cron jobs, and both slots are used: the purge at
+03:00 and the expiry sweep at 04:00 (UTC).
 
 ### Tests
 
@@ -149,10 +192,11 @@ The pilot targets Vercel Hobby with a free Neon database.
    `NEXT_PUBLIC_APP_URL` to the deployed origin.
 5. Import the repository into Vercel, add the same variables (including
    `DATABASE_URL`), and deploy.
-6. Run `npm run db:migrate:neon` once from your machine. The Vercel Cron entry
-   in `vercel.json` calls `/api/cron/purge` daily to honour the 24-hour deletion
-   promise; add a `CRON_SECRET` (16+ random characters) to the project so the
-   route accepts Vercel's `Authorization: Bearer` header.
+6. Run `npm run db:migrate:neon` once from your machine, then seed the catalog
+   with `npm run db:seed:jobs -- --hosted --revalidate --url https://your-app`.
+   The Vercel Cron entries in `vercel.json` call `/api/cron/purge` and
+   `/api/cron/jobs` daily. Add a `CRON_SECRET` (16+ random characters) to the
+   project so both routes accept Vercel's `Authorization: Bearer` header.
 
 Production refuses to start without `BETTER_AUTH_SECRET`. If Resend or Blob keys
 are missing, the app still runs: verification links print to the server log and

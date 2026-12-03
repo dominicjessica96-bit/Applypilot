@@ -17,6 +17,8 @@
     "db:check": "drizzle-kit check",
     "db:studio": "drizzle-kit studio",
     "db:purge": "tsx scripts/purge-deletions.ts",
+    "db:import-jobs": "tsx scripts/import-jobs.ts",
+    "db:seed:jobs": "tsx scripts/seed-jobs.ts",
     "db:docker:up": "docker compose up -d",
     "db:docker:down": "docker compose down",
     "auth:generate": "npx auth@latest generate --config src/lib/auth.ts --output src/lib/db/schema/auth.ts -y",
