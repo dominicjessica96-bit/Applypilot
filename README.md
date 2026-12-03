@@ -128,7 +128,10 @@ no feature flag in this release.
 The shared catalog is cached with a `jobs` tag. The nightly expiry cron and an
 optional `--revalidate` flag on the seed/import scripts invalidate that tag.
 `--revalidate` needs `CRON_SECRET` and a URL: pass
-`--url https://your-app.vercel.app`, or set `REVALIDATE_URL`.
+`--url https://your-app.vercel.app`, or set `REVALIDATE_URL`. Vercel does not
+expose existing secret values to `vercel env pull`, so if you do not have
+`CRON_SECRET` locally, trigger the same route with
+`vercel crons run /api/cron/jobs`; Vercel signs the request for you.
 
 ### Scripts
 
@@ -193,8 +196,10 @@ The pilot targets Vercel Hobby with a free Neon database.
 5. Import the repository into Vercel, add the same variables (including
    `DATABASE_URL`), and deploy.
 6. Run `npm run db:migrate:neon` once from your machine, then seed the catalog
-   with `npm run db:seed:jobs -- --hosted --revalidate --url https://your-app`.
-   The Vercel Cron entries in `vercel.json` call `/api/cron/purge` and
+   with `npm run db:seed:jobs -- --hosted`. If you have `CRON_SECRET` locally,
+   add `--revalidate --url https://your-app`; otherwise run
+   `vercel crons run /api/cron/jobs` after seeding to invalidate the cache. The
+   Vercel Cron entries in `vercel.json` call `/api/cron/purge` and
    `/api/cron/jobs` daily. Add a `CRON_SECRET` (16+ random characters) to the
    project so both routes accept Vercel's `Authorization: Bearer` header.
 
