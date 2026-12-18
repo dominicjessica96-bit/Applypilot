@@ -121,7 +121,12 @@ export default async function ApplicationsPage() {
                   >
                     <div className="min-w-0">
                       <p className="text-ink-950 text-sm font-medium">
-                        {application.notes || "Application draft"}
+                        <Link
+                          href={`/applications/${application.id}`}
+                          className="hover:text-accent-700 focus-visible:outline-focus rounded-sm underline-offset-2 hover:underline focus-visible:outline-2"
+                        >
+                          {application.notes || "Application draft"}
+                        </Link>
                       </p>
                       <p className="text-data text-muted mt-0.5 font-mono">
                         Job {application.jobId.slice(0, 8)} · Updated{" "}

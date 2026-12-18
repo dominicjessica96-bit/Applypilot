@@ -13,6 +13,14 @@ import {
 } from "drizzle-orm/pg-core";
 
 import type { FitCriterion, FitSummary } from "@/lib/fit/types";
+import type {
+  ArtifactKind,
+  ArtifactFormat,
+  TailoredResume,
+  CoverLetter,
+  AnswerDraft,
+  GroundingReport,
+} from "@/lib/generation/types";
 
 import { user } from "./auth";
 
@@ -327,6 +335,42 @@ export const applications = pgTable(
   ],
 );
 
+export const applicationArtifacts = pgTable(
+  "application_artifacts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<ArtifactKind>().notNull(),
+    format: text("format").$type<ArtifactFormat>().notNull(),
+    /** Canonical JSON content — the source of truth for rendering. */
+    content: jsonb("content")
+      .$type<TailoredResume | CoverLetter | AnswerDraft>()
+      .notNull(),
+    /** Grounding report computed at generation time, re-validated on save. */
+    groundingReport: jsonb("grounding_report")
+      .$type<GroundingReport>()
+      .notNull(),
+    /** Revision number — increments on each regeneration or edit. */
+    revision: integer("revision").default(1).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("application_artifacts_application_id_idx").on(table.applicationId),
+    index("application_artifacts_app_kind_idx").on(
+      table.applicationId,
+      table.kind,
+    ),
+  ],
+);
+
 export const auditEvents = pgTable(
   "audit_events",
   {
@@ -362,5 +406,6 @@ export type Job = typeof jobs.$inferSelect;
 export type JobStatus = Job["status"];
 export type MatchAnalysis = typeof matchAnalyses.$inferSelect;
 export type Application = typeof applications.$inferSelect;
+export type ApplicationArtifact = typeof applicationArtifacts.$inferSelect;
 export type AuditEvent = typeof auditEvents.$inferSelect;
 export type ApplicationStatus = Application["status"];

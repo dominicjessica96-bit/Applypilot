@@ -43,6 +43,7 @@ export async function setupTestDatabase(): Promise<void> {
 
   await db.execute(sql`
     truncate table
+      application_artifacts,
       applications,
       audit_events,
       cv_files,
