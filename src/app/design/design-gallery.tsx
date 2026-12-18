@@ -1406,6 +1406,7 @@ export function DesignGallery() {
                         supported={4}
                         partial={2}
                         notEvidenced={3}
+                        notEligible={1}
                         status="partial"
                         verifiedAt="17 Nov 2026"
                       />

@@ -7,6 +7,7 @@ type FitSummaryProps = {
   supported: number;
   partial: number;
   notEvidenced: number;
+  notEligible: number;
   status?: FitStatus;
   verifiedAt?: string;
   className?: string;
@@ -16,18 +17,21 @@ function FitSummary({
   supported,
   partial,
   notEvidenced,
+  notEligible,
   status,
   verifiedAt,
   className,
 }: FitSummaryProps) {
-  const total = supported + partial + notEvidenced;
+  const total = supported + partial + notEligible;
 
   const computedStatus: FitStatus =
-    supported + partial === 0
-      ? "not-evidenced"
-      : supported === total
-        ? "supported"
-        : "partial";
+    notEligible > 0
+      ? "not-eligible"
+      : supported + partial === 0
+        ? "not-evidenced"
+        : supported === total
+          ? "supported"
+          : "partial";
 
   const rows = [
     {
@@ -47,6 +51,12 @@ function FitSummary({
       count: notEvidenced,
       icon: CircleDashed,
       tone: "text-muted",
+    },
+    {
+      label: "Not eligible",
+      count: notEligible,
+      icon: "Ban",
+      tone: "text-danger-700",
     },
   ];
 

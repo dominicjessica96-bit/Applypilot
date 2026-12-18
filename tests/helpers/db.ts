@@ -47,6 +47,7 @@ export async function setupTestDatabase(): Promise<void> {
       audit_events,
       cv_files,
       job_preferences,
+      match_analyses,
       profile_facts,
       profile_snapshots,
       career_profiles,

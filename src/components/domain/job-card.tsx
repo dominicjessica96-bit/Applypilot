@@ -163,7 +163,7 @@ function JobCard({
             title={
               onCheckFit
                 ? undefined
-                : "Fit analysis is the next build step after the job catalog."
+                : "Check fit to see requirements against your verified profile."
             }
           >
             <Sparkles aria-hidden="true" />

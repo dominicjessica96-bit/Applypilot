@@ -6,10 +6,10 @@ import {
   CircleDot,
   type LucideIcon,
 } from "lucide-react";
+import type { CriterionStatus } from "@/lib/fit/types";
 import { cn } from "@/lib/utils";
 
-export type FitStatus =
-  "supported" | "partial" | "not-evidenced" | "not-eligible";
+export type FitStatus = CriterionStatus;
 
 const statusConfig: Record<
   FitStatus,

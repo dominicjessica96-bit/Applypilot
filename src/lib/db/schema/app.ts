@@ -12,6 +12,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type { FitCriterion, FitSummary } from "@/lib/fit/types";
+
 import { user } from "./auth";
 
 /* ==========================================================================
@@ -248,6 +250,40 @@ export const jobs = pgTable(
   ],
 );
 
+export const matchAnalyses = pgTable(
+  "match_analyses",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    profileRevision: integer("profile_revision").notNull(),
+    jobContentHash: text("job_content_hash").notNull(),
+    analyzerVersion: text("analyzer_version").notNull(),
+    /** Exact input digest, including preferences that affect gates. */
+    inputHash: text("input_hash").notNull(),
+    criteria: jsonb("criteria").$type<FitCriterion[]>().notNull(),
+    summary: jsonb("summary").$type<FitSummary>().notNull(),
+    computedAt: timestamp("computed_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("match_analyses_cache_key_idx").on(
+      table.userId,
+      table.jobId,
+      table.profileRevision,
+      table.jobContentHash,
+      table.analyzerVersion,
+    ),
+    index("match_analyses_user_id_idx").on(table.userId),
+    index("match_analyses_job_id_idx").on(table.jobId),
+  ],
+);
+
 export const applications = pgTable(
   "applications",
   {
@@ -324,6 +360,7 @@ export type JobPreferences = typeof jobPreferences.$inferSelect;
 export type JobSource = typeof jobSources.$inferSelect;
 export type Job = typeof jobs.$inferSelect;
 export type JobStatus = Job["status"];
+export type MatchAnalysis = typeof matchAnalyses.$inferSelect;
 export type Application = typeof applications.$inferSelect;
 export type AuditEvent = typeof auditEvents.$inferSelect;
 export type ApplicationStatus = Application["status"];
