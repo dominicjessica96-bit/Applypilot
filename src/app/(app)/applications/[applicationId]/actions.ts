@@ -13,10 +13,15 @@ import type {
   GroundingReport,
   TailoredResume,
 } from "@/lib/generation/types";
+import { transitionApplicationStatus } from "@/lib/applications/service";
 import { getFitAnalysisForJob } from "@/lib/repositories/fit";
 import { getArtifact, saveArtifact } from "@/lib/repositories/artifacts";
 import { recordAuditEvent } from "@/lib/repositories/audit";
-import { getApplication } from "@/lib/repositories/applications";
+import {
+  InvalidStatusTransitionError,
+  getApplication,
+  updateApplicationNotes,
+} from "@/lib/repositories/applications";
 import { requestContextFrom } from "@/lib/security/request";
 import { requireSession } from "@/lib/session";
 import { headers } from "next/headers";
@@ -283,4 +288,116 @@ export async function saveArtifactEditAction(
     status: "success",
     message: "Saved. Every claim is backed by your verified facts.",
   };
+}
+
+/* ==========================================================================
+   Tracker actions — status state machine and notes (plan §35)
+   ========================================================================== */
+
+const statusSchema = z.object({
+  applicationId: z.uuid(),
+  status: z.enum([
+    "saved",
+    "preparing",
+    "ready",
+    "applied",
+    "interview",
+    "offer",
+    "rejected",
+    "withdrawn",
+  ]),
+});
+
+export async function updateApplicationStatusAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parsed = statusSchema.safeParse({
+    applicationId: formData.get("applicationId"),
+    status: formData.get("status"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "That status change could not be read. Reload and try again.",
+    };
+  }
+
+  const { user } = await requireSession();
+  const context = requestContextFrom(await headers());
+
+  try {
+    const updated = await transitionApplicationStatus({
+      userId: user.id,
+      applicationId: parsed.data.applicationId,
+      status: parsed.data.status,
+      requestId: context.requestId,
+    });
+
+    if (!updated) {
+      return {
+        status: "error",
+        message: "That application could not be found.",
+      };
+    }
+
+    revalidatePath(`/applications/${parsed.data.applicationId}`);
+    revalidatePath("/applications");
+
+    return {
+      status: "success",
+      message:
+        parsed.data.status === "applied"
+          ? "Marked as applied. The date was recorded."
+          : "Status updated.",
+    };
+  } catch (error) {
+    if (error instanceof InvalidStatusTransitionError) {
+      return { status: "error", message: error.message };
+    }
+
+    return {
+      status: "error",
+      message: "The status could not be updated. Try again.",
+    };
+  }
+}
+
+const notesSchema = z.object({
+  applicationId: z.uuid(),
+  notes: z.string().max(2000),
+});
+
+export async function updateApplicationNotesAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parsed = notesSchema.safeParse({
+    applicationId: formData.get("applicationId"),
+    notes: formData.get("notes") ?? "",
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Notes can be up to 2,000 characters.",
+    };
+  }
+
+  const { user } = await requireSession();
+  const updated = await updateApplicationNotes(
+    user.id,
+    parsed.data.applicationId,
+    parsed.data.notes,
+  );
+
+  if (!updated) {
+    return { status: "error", message: "That application could not be found." };
+  }
+
+  revalidatePath(`/applications/${parsed.data.applicationId}`);
+  revalidatePath("/applications");
+
+  return { status: "success", message: "Notes saved." };
 }

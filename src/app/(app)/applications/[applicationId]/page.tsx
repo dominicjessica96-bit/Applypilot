@@ -4,9 +4,12 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/app/page-header";
 import { getArtifact, listArtifactHistory } from "@/lib/repositories/artifacts";
 import { getApplication } from "@/lib/repositories/applications";
+import { listApplicationTimeline } from "@/lib/repositories/audit";
 import { getFitAnalysisForJob } from "@/lib/repositories/fit";
+import { safeExternalUrl } from "@/lib/security/url";
 import { requireSession } from "@/lib/session";
 
+import { ApplicationTracker } from "./tracker";
 import { GenerationWorkspace } from "./workspace";
 
 // Reads the session and the application on every request.
@@ -35,16 +38,17 @@ export default async function ApplicationWorkspacePage({
   const application = await getApplication(user.id, applicationId);
   if (!application) notFound();
 
-  const fit = await getFitAnalysisForJob(user.id, application.jobId);
-  if (fit.state === "not-found") notFound();
-
-  const [cvArtifact, letterArtifact, cvHistory, letterHistory] =
+  const [fit, cvArtifact, letterArtifact, cvHistory, letterHistory, timeline] =
     await Promise.all([
+      getFitAnalysisForJob(user.id, application.jobId),
       getArtifact(applicationId, "cv"),
       getArtifact(applicationId, "cover_letter"),
       listArtifactHistory(applicationId, "cv"),
       listArtifactHistory(applicationId, "cover_letter"),
+      listApplicationTimeline(user.id, applicationId),
     ]);
+
+  if (fit.state === "not-found") notFound();
 
   const profileReady = fit.state === "ready";
 
@@ -62,6 +66,54 @@ export default async function ApplicationWorkspacePage({
           </span>
         }
       />
+
+      <div className="mb-6">
+        <ApplicationTracker
+          application={{
+            id: application.id,
+            status: application.status,
+            appliedAt: application.appliedAt?.toISOString() ?? null,
+            createdAt: application.createdAt.toISOString(),
+            updatedAt: application.updatedAt.toISOString(),
+            notes: application.notes,
+          }}
+          job={{
+            title: fit.job.title,
+            company: fit.job.company,
+            location: fit.job.location,
+            sourceUrl: safeExternalUrl(fit.job.sourceUrl),
+          }}
+          artifacts={[
+            ...(cvArtifact
+              ? [
+                  {
+                    kind: "cv" as const,
+                    revision: cvArtifact.revision,
+                    canExport: cvArtifact.groundingReport.canExport,
+                    updatedAt: cvArtifact.updatedAt.toISOString(),
+                  },
+                ]
+              : []),
+            ...(letterArtifact
+              ? [
+                  {
+                    kind: "cover_letter" as const,
+                    revision: letterArtifact.revision,
+                    canExport: letterArtifact.groundingReport.canExport,
+                    updatedAt: letterArtifact.updatedAt.toISOString(),
+                  },
+                ]
+              : []),
+          ]}
+          timeline={timeline.map((event) => ({
+            id: event.id,
+            action: event.action,
+            createdAt: event.createdAt.toISOString(),
+            metadata:
+              (event.metadata as Record<string, unknown> | null) ?? null,
+          }))}
+        />
+      </div>
 
       <GenerationWorkspace
         applicationId={applicationId}

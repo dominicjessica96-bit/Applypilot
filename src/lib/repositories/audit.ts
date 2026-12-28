@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { auditEvents, type AuditEvent } from "@/lib/db/schema";
@@ -37,6 +37,29 @@ export async function listAuditEvents(
     .select()
     .from(auditEvents)
     .where(eq(auditEvents.userId, userId))
+    .orderBy(desc(auditEvents.createdAt))
+    .limit(limit);
+}
+
+/**
+ * Events for one application, newest first. Scoped by user id as well as record
+ * id so another account can never read someone else's timeline.
+ */
+export async function listApplicationTimeline(
+  userId: string,
+  applicationId: string,
+  limit = 100,
+): Promise<AuditEvent[]> {
+  return db
+    .select()
+    .from(auditEvents)
+    .where(
+      and(
+        eq(auditEvents.userId, userId),
+        eq(auditEvents.recordType, "application"),
+        eq(auditEvents.recordId, applicationId),
+      ),
+    )
     .orderBy(desc(auditEvents.createdAt))
     .limit(limit);
 }

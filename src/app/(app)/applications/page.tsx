@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardList, Search } from "lucide-react";
+import { ClipboardList, ExternalLink, Search } from "lucide-react";
 
 import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { ApplicationStatus } from "@/lib/db/schema";
-import { listApplications } from "@/lib/repositories/applications";
+import { listApplicationsWithJob } from "@/lib/repositories/applications";
+import { safeExternalUrl } from "@/lib/security/url";
 import { requireSession } from "@/lib/session";
 
 // Reads the session and the user's data on every request.
@@ -45,7 +46,7 @@ const dateFormat = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" });
 
 export default async function ApplicationsPage() {
   const { user } = await requireSession();
-  const applications = await listApplications(user.id);
+  const applications = await listApplicationsWithJob(user.id);
 
   const counts = applications.reduce<Record<string, number>>(
     (accumulator, application) => {
@@ -113,6 +114,7 @@ export default async function ApplicationsPage() {
             <ul className="divide-line divide-y">
               {applications.map((application) => {
                 const meta = statusMeta[application.status];
+                const sourceUrl = safeExternalUrl(application.jobSourceUrl);
 
                 return (
                   <li
@@ -125,20 +127,44 @@ export default async function ApplicationsPage() {
                           href={`/applications/${application.id}`}
                           className="hover:text-accent-700 focus-visible:outline-focus rounded-sm underline-offset-2 hover:underline focus-visible:outline-2"
                         >
-                          {application.notes || "Application draft"}
+                          {application.jobTitle}
                         </Link>
                       </p>
-                      <p className="text-data text-muted mt-0.5 font-mono">
-                        Job {application.jobId.slice(0, 8)} · Updated{" "}
-                        {dateFormat.format(application.updatedAt)}
+                      <p className="text-muted mt-0.5 text-sm">
+                        {application.jobCompany}
+                        {application.jobLocation
+                          ? ` · ${application.jobLocation}`
+                          : ""}
                       </p>
-                      {application.appliedAt ? (
-                        <p className="text-muted mt-1 text-sm">
-                          Submitted {dateFormat.format(application.appliedAt)}
+                      <p className="text-data text-muted mt-1 font-mono">
+                        Updated {dateFormat.format(application.updatedAt)} ·{" "}
+                        {application.artifactCount} document
+                        {application.artifactCount === 1 ? "" : "s"}
+                        {application.appliedAt
+                          ? ` · Submitted ${dateFormat.format(application.appliedAt)}`
+                          : ""}
+                      </p>
+                      {application.notes ? (
+                        <p className="text-muted mt-1 line-clamp-2 text-xs">
+                          {application.notes}
                         </p>
                       ) : null}
                     </div>
-                    <Badge variant={meta.variant}>{meta.label}</Badge>
+                    <div className="flex shrink-0 items-center gap-3">
+                      {sourceUrl ? (
+                        <a
+                          href={sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-muted hover:text-ink-900 rounded-sm p-2"
+                          aria-label={`Open original posting for ${application.jobTitle}`}
+                          title="Open original posting"
+                        >
+                          <ExternalLink className="size-4" aria-hidden="true" />
+                        </a>
+                      ) : null}
+                      <Badge variant={meta.variant}>{meta.label}</Badge>
+                    </div>
                   </li>
                 );
               })}

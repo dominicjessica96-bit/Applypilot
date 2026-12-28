@@ -1,22 +1,16 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 
+import { allowedNextStatuses } from "@/lib/applications/status";
 import { db } from "@/lib/db";
 import {
+  applicationArtifacts,
   applications,
+  jobs,
   type Application,
   type ApplicationStatus,
 } from "@/lib/db/schema";
 
-const allowedTransitions: Record<ApplicationStatus, ApplicationStatus[]> = {
-  saved: ["preparing", "withdrawn"],
-  preparing: ["saved", "ready", "withdrawn"],
-  ready: ["preparing", "applied", "withdrawn"],
-  applied: ["interview", "rejected", "withdrawn"],
-  interview: ["offer", "rejected", "withdrawn"],
-  offer: ["withdrawn"],
-  rejected: [],
-  withdrawn: [],
-};
+import { recordAuditEvent } from "./audit";
 
 export class InvalidStatusTransitionError extends Error {
   constructor(from: ApplicationStatus, to: ApplicationStatus) {
@@ -25,12 +19,60 @@ export class InvalidStatusTransitionError extends Error {
   }
 }
 
+export type ApplicationListItem = Application & {
+  jobTitle: string;
+  jobCompany: string;
+  jobLocation: string | null;
+  jobSourceUrl: string;
+  artifactCount: number;
+};
+
 export async function listApplications(userId: string): Promise<Application[]> {
   return db
     .select()
     .from(applications)
     .where(eq(applications.userId, userId))
     .orderBy(desc(applications.updatedAt));
+}
+
+/** Applications with the job they target and how many artifact revisions exist. */
+export async function listApplicationsWithJob(
+  userId: string,
+): Promise<ApplicationListItem[]> {
+  const rows = await db
+    .select({
+      ...getTableColumns(applications),
+      jobTitle: jobs.title,
+      jobCompany: jobs.company,
+      jobLocation: jobs.location,
+      jobSourceUrl: jobs.sourceUrl,
+    })
+    .from(applications)
+    .innerJoin(jobs, eq(applications.jobId, jobs.id))
+    .where(eq(applications.userId, userId))
+    .orderBy(desc(applications.updatedAt));
+
+  const countRows = await db
+    .select({
+      applicationId: applicationArtifacts.applicationId,
+      total: sql<number>`count(*)::int`,
+    })
+    .from(applicationArtifacts)
+    .innerJoin(
+      applications,
+      eq(applicationArtifacts.applicationId, applications.id),
+    )
+    .where(eq(applications.userId, userId))
+    .groupBy(applicationArtifacts.applicationId);
+
+  const counts = new Map(
+    countRows.map((row) => [row.applicationId, Number(row.total)]),
+  );
+
+  return rows.map((row) => ({
+    ...row,
+    artifactCount: counts.get(row.id) ?? 0,
+  }));
 }
 
 export async function getApplication(
@@ -48,14 +90,31 @@ export async function getApplication(
   return application ?? null;
 }
 
+/**
+ * Creates one application per (user, job). The unique index is the source of
+ * truth: a repeated call returns the existing row and never duplicates it.
+ */
 export async function createApplication(
   userId: string,
   jobId: string,
 ): Promise<Application> {
-  await db
+  const [inserted] = await db
     .insert(applications)
     .values({ userId, jobId })
-    .onConflictDoNothing({ target: [applications.userId, applications.jobId] });
+    .onConflictDoNothing({ target: [applications.userId, applications.jobId] })
+    .returning();
+
+  if (inserted) {
+    await recordAuditEvent({
+      userId,
+      action: "application.created",
+      recordType: "application",
+      recordId: inserted.id,
+      metadata: { jobId },
+    });
+
+    return inserted;
+  }
 
   const [application] = await db
     .select()
@@ -70,6 +129,25 @@ export async function createApplication(
   return application;
 }
 
+/** Update or clear the private notes on an application. */
+export async function updateApplicationNotes(
+  userId: string,
+  applicationId: string,
+  notes: string | null,
+): Promise<Application | null> {
+  const cleaned = notes?.trim() ? notes.trim() : null;
+
+  const [updated] = await db
+    .update(applications)
+    .set({ notes: cleaned, updatedAt: new Date() })
+    .where(
+      and(eq(applications.userId, userId), eq(applications.id, applicationId)),
+    )
+    .returning();
+
+  return updated ?? null;
+}
+
 export async function updateApplicationStatus(
   userId: string,
   applicationId: string,
@@ -81,7 +159,7 @@ export async function updateApplicationStatus(
 
   if (
     current.status !== nextStatus &&
-    !allowedTransitions[current.status].includes(nextStatus)
+    !allowedNextStatuses(current.status).includes(nextStatus)
   ) {
     throw new InvalidStatusTransitionError(current.status, nextStatus);
   }

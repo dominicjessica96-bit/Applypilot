@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto";
 
-import { del, get, issueSignedToken, list, presignUrl } from "@vercel/blob";
+import {
+  del,
+  get,
+  issueSignedToken,
+  list,
+  presignUrl,
+  put,
+} from "@vercel/blob";
 
 import { isStorageConfigured } from "@/lib/env";
 
@@ -148,6 +155,31 @@ export async function createDownloadUrl(input: {
   });
 
   return presignedUrl;
+}
+
+/**
+ * Writes a server-rendered export to private storage. The key must already be
+ * under the owner's prefix; callers build it with `buildUserKey`.
+ */
+export async function putObject(input: {
+  userId: string;
+  key: string;
+  body: Uint8Array | Buffer;
+  contentType: string;
+}): Promise<void> {
+  assertUserKey(input.userId, input.key);
+  requireStorage();
+
+  if (input.body.byteLength > MAX_UPLOAD_BYTES) {
+    throw new Error("That file is too large for storage.");
+  }
+
+  await put(input.key, Buffer.from(input.body), {
+    access: "private",
+    contentType: input.contentType,
+    addRandomSuffix: false,
+    allowOverwrite: false,
+  });
 }
 
 /** Reads a private object back for server-side validation and extraction. */

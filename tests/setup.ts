@@ -20,3 +20,4 @@ delete process.env.R2_ACCESS_KEY_ID;
 delete process.env.R2_SECRET_ACCESS_KEY;
 delete process.env.R2_BUCKET;
 delete process.env.R2_ENDPOINT;
+delete process.env.BLOB_READ_WRITE_TOKEN;

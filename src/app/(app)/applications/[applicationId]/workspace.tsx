@@ -6,6 +6,8 @@ import {
   ArrowDown,
   ArrowUp,
   CheckCircle2,
+  Copy,
+  Download,
   FileText,
   Mail,
   Pencil,
@@ -168,6 +170,22 @@ const KIND_LABELS: Record<string, string> = {
   achievement: "Achievement",
   other: "Fact",
 };
+
+type ExportFormat = "docx" | "pdf" | "text";
+
+type ExportFeedback = {
+  status: "idle" | "loading" | "success" | "error";
+  format?: ExportFormat;
+  message?: string;
+  url?: string;
+  fileName?: string;
+};
+
+function fileNameFromDisposition(header: string | null): string | null {
+  if (!header) return null;
+  const match = /filename="?([^";]+)"?/i.exec(header);
+  return match?.[1] ?? null;
+}
 
 /* ==========================================================================
    Evidence viewer (click a claim → see cited facts)
@@ -648,6 +666,9 @@ export function GenerationWorkspace({
 
   const [activeTab, setActiveTab] = useState<"cv" | "cover_letter">("cv");
   const [editing, setEditing] = useState(false);
+  const [exportFeedback, setExportFeedback] = useState<ExportFeedback>({
+    status: "idle",
+  });
   const [baseRevision, setBaseRevision] = useState(0);
   const [draft, setDraft] = React.useState<TailoredResume | CoverLetter | null>(
     null,
@@ -708,6 +729,120 @@ export function GenerationWorkspace({
     documentForm.current?.requestSubmit();
   };
 
+  const exportBusy = exportFeedback.status === "loading";
+
+  const runExport = async (format: ExportFormat) => {
+    if (!artifact || !report?.canExport || exportBusy) return;
+
+    setExportFeedback({ status: "loading", format });
+
+    try {
+      const response = await fetch(
+        `/api/applications/${applicationId}/export`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: activeTab, format }),
+        },
+      );
+
+      const contentType = response.headers.get("content-type") ?? "";
+
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as {
+          message?: string;
+        } | null;
+
+        setExportFeedback({
+          status: "error",
+          format,
+          message: data?.message ?? "Export failed. Try again.",
+        });
+        return;
+      }
+
+      if (format === "text") {
+        const data = (await response.json()) as {
+          text: string;
+          fileName: string;
+        };
+
+        try {
+          await navigator.clipboard.writeText(data.text);
+        } catch {
+          setExportFeedback({
+            status: "error",
+            format,
+            message:
+              "Copy was blocked by your browser. Select the document text and copy it manually.",
+          });
+          return;
+        }
+
+        setExportFeedback({
+          status: "success",
+          format,
+          message: "Copied as plain text.",
+          fileName: data.fileName,
+        });
+        return;
+      }
+
+      if (contentType.includes("application/json")) {
+        const data = (await response.json()) as {
+          mode?: string;
+          url?: string;
+          fileName?: string;
+        };
+
+        if (data.mode === "signed_url" && data.url) {
+          setExportFeedback({
+            status: "success",
+            format,
+            fileName: data.fileName,
+            url: data.url,
+            message: `Download ready${data.fileName ? `: ${data.fileName}` : ""}. This link expires in 5 minutes.`,
+          });
+          window.open(data.url, "_blank", "noopener,noreferrer");
+          return;
+        }
+
+        setExportFeedback({
+          status: "error",
+          format,
+          message: "Export returned an unexpected response. Try again.",
+        });
+        return;
+      }
+
+      const blob = await response.blob();
+      const fileName =
+        fileNameFromDisposition(response.headers.get("content-disposition")) ??
+        `export.${format}`;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      setExportFeedback({
+        status: "success",
+        format,
+        fileName,
+        message: `Downloaded ${fileName}.`,
+      });
+    } catch {
+      setExportFeedback({
+        status: "error",
+        format,
+        message: "Export failed. Check your connection and try again.",
+      });
+    }
+  };
+
   if (!profileReady) {
     return (
       <EmptyState
@@ -735,6 +870,7 @@ export function GenerationWorkspace({
             setActiveTab(value as "cv" | "cover_letter");
             cancelEditing();
             setSelectedClaim(null);
+            setExportFeedback({ status: "idle" });
           }}
         >
           <TabsList>
@@ -1056,12 +1192,61 @@ export function GenerationWorkspace({
             ) : report?.canExport ? (
               <>
                 <p className="text-muted text-xs">
-                  All claims verified. Export arrives in the next phase — every
-                  document is rendered from this canonical JSON.
+                  Classic ATS template, rendered from this verified revision.
+                  DOCX and PDF are single-column with no tables or images.
                 </p>
-                <Button variant="secondary" size="sm" disabled>
-                  Export (coming in Phase 7)
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => runExport("docx")}
+                    disabled={exportBusy}
+                    loading={exportBusy && exportFeedback.format === "docx"}
+                  >
+                    <Download aria-hidden="true" /> DOCX
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => runExport("pdf")}
+                    disabled={exportBusy}
+                    loading={exportBusy && exportFeedback.format === "pdf"}
+                  >
+                    <Download aria-hidden="true" /> PDF
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => runExport("text")}
+                    disabled={exportBusy}
+                    loading={exportBusy && exportFeedback.format === "text"}
+                  >
+                    <Copy aria-hidden="true" /> Copy text
+                  </Button>
+                </div>
+                {exportFeedback.status === "success" ? (
+                  <Alert tone="success">
+                    <p>{exportFeedback.message}</p>
+                    {exportFeedback.url ? (
+                      <p className="mt-1">
+                        <a
+                          href={exportFeedback.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium underline underline-offset-2"
+                        >
+                          Open download
+                          {exportFeedback.fileName
+                            ? `: ${exportFeedback.fileName}`
+                            : ""}
+                        </a>
+                      </p>
+                    ) : null}
+                  </Alert>
+                ) : null}
+                {exportFeedback.status === "error" ? (
+                  <Alert tone="danger">{exportFeedback.message}</Alert>
+                ) : null}
               </>
             ) : (
               <>
