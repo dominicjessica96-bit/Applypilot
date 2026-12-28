@@ -55,7 +55,8 @@ export type ExportErrorCode =
   | "artifact_missing"
   | "export_blocked"
   | "rate_limited"
-  | "render_failed";
+  | "render_failed"
+  | "storage_unavailable";
 
 export class ExportError extends Error {
   readonly code: ExportErrorCode;
@@ -371,19 +372,30 @@ export async function exportApplicationArtifact(
   const sizeBytes = bytes.byteLength;
 
   if (isStorageConfigured) {
-    const key = buildUserKey(input.userId, fileName);
-    await putObject({
-      userId: input.userId,
-      key,
-      body: bytes,
-      contentType,
-    });
+    let url: string;
 
-    const url = await createDownloadUrl({
-      userId: input.userId,
-      key,
-      expiresIn: EXPORT_URL_TTL_SECONDS,
-    });
+    try {
+      const key = buildUserKey(input.userId, fileName);
+      await putObject({
+        userId: input.userId,
+        key,
+        body: bytes,
+        contentType,
+      });
+
+      url = await createDownloadUrl({
+        userId: input.userId,
+        key,
+        expiresIn: EXPORT_URL_TTL_SECONDS,
+      });
+    } catch (error) {
+      throw new ExportError("storage_unavailable", {
+        message:
+          "The export could not be saved to file storage. Try again in a moment.",
+        detail:
+          error instanceof Error ? error.message : "Unknown storage failure.",
+      });
+    }
 
     await auditExport({
       userId: input.userId,

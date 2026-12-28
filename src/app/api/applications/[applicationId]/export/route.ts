@@ -1,8 +1,11 @@
 import { z } from "zod";
 
+import { env } from "@/lib/env";
 import { ExportError, exportApplicationArtifact } from "@/lib/exports/service";
+import { isSameOriginRequest } from "@/lib/security/origin";
 import { getProfile } from "@/lib/repositories/profiles";
 import { requestContextFrom } from "@/lib/security/request";
+import { logFailure } from "@/lib/security/log";
 import { getSession } from "@/lib/session";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -28,6 +31,18 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ applicationId: string }> },
 ) {
+  // CSRF/origin check before reading the body or touching account data.
+  if (
+    !isSameOriginRequest(request, [env.appUrl, env.BETTER_AUTH_URL], {
+      allowMissingOrigin: false,
+    })
+  ) {
+    return Response.json(
+      { error: "forbidden_origin" },
+      { status: 403, headers: NO_STORE },
+    );
+  }
+
   const session = await getSession();
   if (!session) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
@@ -114,7 +129,7 @@ export async function POST(
   } catch (error) {
     if (error instanceof ExportError) {
       if (error.code === "render_failed") {
-        console.error("[export] render failed:", error.detail);
+        logFailure("export.render", error.detail ?? "render failed");
       }
 
       switch (error.code) {
@@ -153,13 +168,15 @@ export async function POST(
             { error: "render_failed", message: error.message },
             { status: 500, headers: NO_STORE },
           );
+        case "storage_unavailable":
+          return Response.json(
+            { error: "storage_unavailable", message: error.message },
+            { status: 503, headers: NO_STORE },
+          );
       }
     }
 
-    console.error(
-      "[export] unexpected failure:",
-      error instanceof Error ? error.message : "unknown error",
-    );
+    logFailure("export.unexpected", error);
 
     return Response.json(
       { error: "export_failed" },

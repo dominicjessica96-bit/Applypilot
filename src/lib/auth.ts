@@ -11,11 +11,36 @@ import {
 import { authSecret, env } from "@/lib/env";
 import { getProfile } from "@/lib/repositories/profiles";
 
+const trustedOrigins = Array.from(
+  new Set([env.appUrl, env.BETTER_AUTH_URL].filter(Boolean)),
+);
+
 export const auth = betterAuth({
   appName: "ApplyPilot",
   baseURL: env.BETTER_AUTH_URL,
   secret: authSecret,
-  trustedOrigins: [env.appUrl],
+  trustedOrigins,
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 100,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 10 },
+      "/sign-up/email": { window: 600, max: 5 },
+      "/request-password-reset": { window: 900, max: 3 },
+      "/send-verification-email": { window: 900, max: 3 },
+      "/reset-password": { window: 900, max: 5 },
+    },
+  },
+  advanced: {
+    useSecureCookies: env.isProduction,
+    defaultCookieAttributes: {
+      httpOnly: true,
+      secure: env.isProduction,
+      sameSite: "lax",
+      path: "/",
+    },
+  },
   database: drizzleAdapter(db, {
     provider: "pg",
     schema,

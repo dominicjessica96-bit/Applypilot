@@ -118,18 +118,19 @@ describe("export service — private storage", () => {
     expect(result.expiresInSeconds).toBe(300);
     expect(result.url).toContain("validUntil=");
 
+    const after = Date.now();
     const validUntil = Number(
       new URL(result.url).searchParams.get("validUntil"),
     );
-    const ttl = validUntil - before;
 
-    // Signed URL expires after five minutes (allow a small clock margin).
-    expect(ttl).toBeGreaterThan(295_000);
-    expect(ttl).toBeLessThanOrEqual(300_000 + 1_000);
+    // Signed URL expires five minutes after signing, which happens sometime
+    // between `before` and `after` (document rendering can take a second).
+    expect(validUntil - before).toBeGreaterThanOrEqual(295_000);
+    expect(validUntil - after).toBeLessThanOrEqual(300_000 + 1_000);
 
     const expiresAt = Date.parse(result.expiresAt);
-    expect(expiresAt - before).toBeGreaterThan(295_000);
-    expect(expiresAt - before).toBeLessThanOrEqual(300_000 + 1_000);
+    expect(expiresAt - before).toBeGreaterThanOrEqual(295_000);
+    expect(expiresAt - after).toBeLessThanOrEqual(300_000 + 1_000);
 
     expect(blobMocks.put).toHaveBeenCalledTimes(1);
     const [pathname, body, putOptions] = blobMocks.put.mock
@@ -152,7 +153,7 @@ describe("export service — private storage", () => {
     ];
     expect(tokenOptions.operations).toEqual(["get"]);
     expect(tokenOptions.pathname).toBe(pathname);
-    expect(Number(tokenOptions.validUntil) - before).toBeLessThanOrEqual(
+    expect(Number(tokenOptions.validUntil) - after).toBeLessThanOrEqual(
       300_000 + 1_000,
     );
 

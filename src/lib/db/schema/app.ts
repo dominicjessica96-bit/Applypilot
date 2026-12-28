@@ -392,6 +392,7 @@ export const auditEvents = pgTable(
       table.userId,
       table.createdAt,
     ),
+    index("audit_events_created_at_idx").on(table.createdAt),
   ],
 );
 

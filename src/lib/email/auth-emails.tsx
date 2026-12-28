@@ -1,5 +1,9 @@
 import { sendEmail } from "./send";
-import { PasswordResetEmail, VerificationEmail } from "./templates";
+import {
+  AccountDeletedEmail,
+  PasswordResetEmail,
+  VerificationEmail,
+} from "./templates";
 
 export async function sendVerificationEmail(input: {
   to: string;
@@ -24,5 +28,16 @@ export async function sendPasswordResetEmail(input: {
     subject: "Reset your ApplyPilot password",
     react: <PasswordResetEmail name={input.name} url={input.url} />,
     devUrl: input.url,
+  });
+}
+
+export async function sendAccountDeletedEmail(input: {
+  to: string;
+  name: string;
+}) {
+  return sendEmail({
+    to: input.to,
+    subject: "Your ApplyPilot workspace was deleted",
+    react: <AccountDeletedEmail name={input.name} />,
   });
 }

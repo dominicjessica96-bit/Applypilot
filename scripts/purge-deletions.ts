@@ -45,9 +45,14 @@ async function main() {
   const hours = retentionHours();
   const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000);
   const result = await purgeDeletedAccounts(cutoff);
+  const { sweepExpiredAuditEvents } =
+    await import("../src/lib/repositories/accounts");
+  const auditEventsDeleted = await sweepExpiredAuditEvents(
+    new Date(Date.now() - 365 * 24 * 60 * 60 * 1000),
+  );
 
   console.log(
-    `[purge] ${result.purged.length} account(s) removed, ${result.failed.length} failed (retention ${hours}h).`,
+    `[purge] ${result.purged.length} account(s) removed, ${result.failed.length} failed, ${result.confirmationsSent} confirmation email(s) sent, ${auditEventsDeleted} audit event(s) expired (retention ${hours}h).`,
   );
 
   if (result.purged.length > 0) {

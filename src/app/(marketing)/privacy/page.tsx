@@ -16,7 +16,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy notice"
-      updated="28 November 2026"
+      updated="28 December 2026"
       summary="ApplyPilot is a private workspace for job applications. We collect only what we need to prepare applications from facts you verify. We do not sell your data, we do not train models on your CV, and you can delete your account at any time."
     >
       <LegalSection id="who-we-are" title="Who we are">
@@ -99,8 +99,8 @@ export default function PrivacyPage() {
             "Vercel — application hosting and request logs.",
             "Neon — managed PostgreSQL database.",
             "Vercel Blob — private file storage for CVs, accessed with short-lived signed links.",
-            "Brevo — transactional email for verification and password resets.",
-            "An AI model provider, when AI features are enabled — fact extraction, matching, and drafting.",
+            "Brevo or Resend — transactional email for verification, password resets, and deletion confirmations, depending on which provider is configured.",
+            "Anthropic or OpenAI — model providers for fact extraction, matching, and drafting, when AI features are enabled. Requests are sent to the configured primary provider, with the other used only as a fallback.",
           ]}
         />
         <p>
@@ -113,10 +113,14 @@ export default function PrivacyPage() {
 
       <LegalSection id="security" title="Security">
         <p>
-          Passwords are hashed, sessions are HTTP-only cookies, and every
-          product query is scoped to the signed-in account. CV files live in a
-          private store and are reached only through short-lived signed links.
-          Access to production systems is limited to the operator.
+          Passwords are hashed, sessions use HTTP-only, same-site cookies that
+          are marked secure in production, and every product query is scoped to
+          the signed-in account. State-changing requests reject cross-origin
+          callers, and security headers including a content security policy are
+          sent on every response. Uploaded files are checked for type, size,
+          page count, and archive bombs. CV files live in a private store and
+          are reached only through short-lived signed links. Access to
+          production systems is limited to the operator.
         </p>
         <p>
           No system is perfectly secure. If a breach affects your data, we will
@@ -128,9 +132,10 @@ export default function PrivacyPage() {
         <LegalList
           items={[
             "Account, profile, CV, preference, and application data: until you delete your account.",
-            "After deletion: access is revoked immediately, active data is removed within 24 hours, and encrypted backups expire within 30 days.",
-            "Audit and security logs: up to 12 months, then deleted or anonymised.",
-            "Email delivery records held by Resend: according to their retention settings.",
+            "After deletion: access is revoked immediately, active data is removed within 24 hours, a confirmation email is sent, and encrypted backups expire within 30 days.",
+            "Audit and security logs: up to 12 months, then deleted or anonymised by the scheduled retention job. Audit rows kept after account deletion have no link to your account.",
+            "Verification and password-reset tokens: removed when used, when they expire, or when the account is deleted.",
+            "Email delivery records held by Brevo or Resend: according to their retention settings.",
           ]}
         />
       </LegalSection>
@@ -148,9 +153,10 @@ export default function PrivacyPage() {
           ]}
         />
         <p>
-          Use the settings page to delete your account, or email us for any
-          other request. We respond within the period required by law. You can
-          also complain to the Nigeria Data Protection Commission (NDPC).
+          Use the settings page to download a JSON copy of your data or delete
+          your account, or email us for any other request. We respond within the
+          period required by law. You can also complain to the Nigeria Data
+          Protection Commission (NDPC).
         </p>
       </LegalSection>
 

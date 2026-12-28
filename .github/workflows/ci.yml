@@ -31,6 +31,12 @@ jobs:
 
       - run: npm ci
 
+      - run: npm run db:check
+
+      - run: npm run secret:scan
+
+      - run: npm run audit:prod
+
       - run: npm run lint
 
       - run: npm run typecheck
@@ -39,3 +45,5 @@ jobs:
       - run: npm run test
 
       - run: npm run build
+
+      - run: npm run size:check

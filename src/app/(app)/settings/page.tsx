@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
-import { LogOut, ShieldCheck, Trash2, UserRoundX } from "lucide-react";
+import {
+  Download,
+  LogOut,
+  ShieldCheck,
+  Trash2,
+  UserRoundX,
+} from "lucide-react";
 
 import { signOutAction } from "@/app/(auth)/actions";
 import { PageHeader } from "@/components/app/page-header";
@@ -32,6 +38,7 @@ const auditLabels: Record<string, string> = {
   "auth.sign_in": "Signed in",
   "auth.other_sessions_revoked": "Other sessions signed out",
   "account.delete_requested": "Account deletion requested",
+  "account.data_exported": "Data export downloaded",
   "profile.updated": "Profile updated",
   "preferences.updated": "Preferences updated",
 };
@@ -178,6 +185,33 @@ export default async function SettingsPage() {
               ))}
             </ul>
           )}
+        </CardContent>
+      </Card>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Download className="text-accent-700 size-5" aria-hidden="true" />
+            <CardTitle>Export your data</CardTitle>
+          </div>
+          <CardDescription>
+            Download a JSON copy of your profile, verified facts, preferences,
+            CV file metadata, applications, drafts, and recent account activity.
+            CV files themselves stay in private storage and are not included in
+            the download.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center gap-3">
+          <Button asChild variant="secondary">
+            <a href="/api/account/export" download>
+              <Download aria-hidden="true" />
+              Download my data (JSON)
+            </a>
+          </Button>
+          <span className="text-muted text-sm">
+            Exports are logged in your account activity. Limits apply to prevent
+            abuse.
+          </span>
         </CardContent>
       </Card>
 

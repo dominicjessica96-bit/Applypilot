@@ -7,6 +7,10 @@ import {
   generateResume,
   revalidateDocument,
 } from "@/lib/generation/service";
+import {
+  consumeGenerationQuota,
+  generationQuotaMessage,
+} from "@/lib/generation/quota";
 import type {
   AnswerDraft,
   CoverLetter,
@@ -134,6 +138,16 @@ export async function generateArtifactAction(
 
   const load = await loadWorkspace(parsed.data.applicationId);
   if (!isLoad(load)) return workspaceError(load);
+
+  // Per-user quota is checked after authorization so another account can
+  // never consume this user's budget.
+  const quota = consumeGenerationQuota(load.userId);
+  if (!quota.ok) {
+    return {
+      status: "error",
+      message: generationQuotaMessage(quota.retryAfterSeconds),
+    };
+  }
 
   // 90-second budget for the whole generation (plan §23).
   const controller = new AbortController();

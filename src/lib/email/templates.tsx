@@ -132,6 +132,29 @@ export function VerificationEmail({ name, url }: EmailProps) {
   );
 }
 
+export function AccountDeletedEmail({ name }: { name: string }) {
+  return (
+    <Shell preview="Your ApplyPilot workspace has been deleted">
+      <Heading style={heading}>Your workspace was deleted</Heading>
+      <Text style={paragraph}>Hello {name || "there"},</Text>
+      <Text style={paragraph}>
+        Your ApplyPilot account and the data linked to it — profile, CV files,
+        verified facts, preferences, and application drafts — have been
+        permanently removed. Any active sessions were ended.
+      </Text>
+      <Text style={paragraph}>
+        Security audit events are kept without your personal details for up to
+        12 months, as described in the privacy notice. You can create a new
+        account at any time.
+      </Text>
+      <Text style={{ ...paragraph, fontSize: "13px", marginBottom: 0 }}>
+        If you did not request this deletion, contact privacy@applypilot.app
+        immediately.
+      </Text>
+    </Shell>
+  );
+}
+
 export function PasswordResetEmail({ name, url }: EmailProps) {
   return (
     <Shell preview="Reset your ApplyPilot password">

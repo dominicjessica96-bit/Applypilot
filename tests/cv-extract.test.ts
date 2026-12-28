@@ -8,6 +8,7 @@ import {
   CvValidationError,
   DOCX_MIME,
   MAX_CV_BYTES,
+  assertSafeDocxArchive,
   detectCvMime,
   extractCvText,
   normaliseText,
@@ -66,6 +67,54 @@ describe("CV extraction", () => {
         /could not be opened/i,
       );
     }
+  });
+
+  it("rejects a password-protected PDF with a clear code", async () => {
+    const encrypted = new TextEncoder().encode(
+      "%PDF-1.7\n1 0 obj\n<< /Filter /Standard >>\nendobj\ntrailer\n<< /Encrypt 2 0 R /Root 1 0 R >>\n%%EOF",
+    );
+
+    await expect(extractCvText(encrypted)).rejects.toMatchObject({
+      code: "password_protected",
+      message: expect.stringMatching(/password-protected/i),
+    });
+  });
+
+  it("rejects a DOCX whose central directory declares a zip bomb", async () => {
+    const bomb = new Uint8Array(fixture);
+    const view = new DataView(bomb.buffer);
+    let eocd = -1;
+    for (let i = bomb.byteLength - 22; i >= 0; i -= 1) {
+      if (view.getUint32(i, true) === 0x06054b50) {
+        eocd = i;
+        break;
+      }
+    }
+    expect(eocd).toBeGreaterThan(0);
+    const directoryOffset = view.getUint32(eocd + 16, true);
+    // First central directory entry: set uncompressed size to ~2 GB.
+    view.setUint32(directoryOffset + 24, 2_000_000_000, true);
+
+    expect(() => assertSafeDocxArchive(bomb)).toThrow(CvValidationError);
+    await expect(extractCvText(bomb)).rejects.toMatchObject({
+      code: "unsafe_file",
+    });
+  });
+
+  it("rejects an archive with too many entries", async () => {
+    const fake = new Uint8Array(22 + 46);
+    const view = new DataView(fake.buffer);
+    view.setUint32(0, 0x06054b50, true);
+    view.setUint16(10, 600, true);
+    view.setUint32(16, 22, true);
+
+    expect(() => assertSafeDocxArchive(fake)).toThrow(
+      expect.objectContaining({ code: "unsafe_file" }),
+    );
+  });
+
+  it("accepts the normal DOCX fixture archive", () => {
+    expect(() => assertSafeDocxArchive(bytes)).not.toThrow();
   });
 
   it("normalises whitespace without merging paragraphs", () => {
