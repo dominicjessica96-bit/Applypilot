@@ -29,6 +29,11 @@ const envSchema = z.object({
 
   /** Bearer token Vercel Cron sends to /api/cron/purge. */
   CRON_SECRET: z.string().min(16).optional(),
+
+  /** Comma-separated emails allowed to open /admin/metrics. */
+  ADMIN_EMAILS: z.string().optional(),
+  /** Bearer token for automated access to /api/admin/metrics. */
+  ADMIN_SECRET: z.string().min(16).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -60,6 +65,18 @@ export const isEmailConfigured = Boolean(
 );
 
 export const isStorageConfigured = Boolean(raw.BLOB_READ_WRITE_TOKEN);
+
+export const adminEmails = (raw.ADMIN_EMAILS ?? "")
+  .split(",")
+  .map((value) => value.trim().toLowerCase())
+  .filter(Boolean);
+
+export function isAdminEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  return adminEmails.includes(email.trim().toLowerCase());
+}
+
+export const adminSecret = raw.ADMIN_SECRET;
 
 export function defaultPglitePath(): string {
   if (raw.PGLITE_PATH) return raw.PGLITE_PATH;

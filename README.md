@@ -68,6 +68,10 @@ The design is light-theme only for the pilot, targets WCAG 2.2 AA, and uses sema
 - [Product Requirements Document](./docs/PRD.md) — goals, scope, functional requirements, AI safeguards, data model, and delivery plan.
 - [Implementation Plan](./docs/IMPLEMENTATION_PLAN.md) — design system, architecture decisions, data model, AI pipeline, phased delivery with exit gates, quality and launch plan.
 - [Agent guidelines](./AGENTS.md) — repository conventions and version-matched Next.js docs.
+- [Security checklist](./docs/SECURITY_CHECKLIST.md) — Phase 8 controls, evidence, and residual risks.
+- [Release checklist](./docs/RELEASE_CHECKLIST.md) — deploy, smoke checks, and human validation tasks.
+- [Performance and accessibility report](./docs/PERF_A11Y_REPORT.md) — budgets, automated evidence, and pending manual audits.
+- [Incident response runbook](./docs/runbooks/incident-response.md) and [rollback runbook](./docs/runbooks/rollback.md).
 
 ## Getting started
 
