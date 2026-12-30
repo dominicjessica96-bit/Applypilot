@@ -96,9 +96,9 @@ export default function PrivacyPage() {
         <p>We use service providers that process data on our instructions:</p>
         <LegalList
           items={[
-            "Vercel — application hosting and request logs.",
+            "Vercel or Netlify — application hosting and request logs, depending on which deployment you use.",
             "Neon — managed PostgreSQL database.",
-            "Vercel Blob — private file storage for CVs, accessed with short-lived signed links.",
+            "Vercel Blob, Netlify Blobs, or Cloudflare R2 — private file storage for CVs and generated exports, depending on configuration, accessed through short-lived signed links or authenticated download routes.",
             "Brevo or Resend — transactional email for verification, password resets, and deletion confirmations, depending on which provider is configured.",
             "Anthropic or OpenAI — model providers for fact extraction, matching, and drafting, when AI features are enabled. Requests are sent to the configured primary provider, with the other used only as a fallback.",
           ]}
@@ -119,8 +119,9 @@ export default function PrivacyPage() {
           callers, and security headers including a content security policy are
           sent on every response. Uploaded files are checked for type, size,
           page count, and archive bombs. CV files live in a private store and
-          are reached only through short-lived signed links. Access to
-          production systems is limited to the operator.
+          are reached only through short-lived signed links or authenticated
+          download routes. Access to production systems is limited to the
+          operator.
         </p>
         <p>
           No system is perfectly secure. If a breach affects your data, we will

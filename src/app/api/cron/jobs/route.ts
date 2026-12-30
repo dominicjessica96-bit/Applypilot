@@ -3,7 +3,10 @@ import { revalidateTag } from "next/cache";
 import { expireJobs } from "@/lib/repositories/jobs";
 import { isCronAuthorised } from "@/lib/security/cron";
 
-/** Vercel Cron calls this once a day with `Authorization: Bearer $CRON_SECRET`. */
+/**
+ * Vercel Cron and the Netlify scheduled function call this once a day with
+ * `Authorization: Bearer $CRON_SECRET`.
+ */
 export async function GET(request: Request) {
   if (!isCronAuthorised(request)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });

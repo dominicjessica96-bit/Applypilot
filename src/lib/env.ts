@@ -3,6 +3,8 @@ import path from "node:path";
 
 import { z } from "zod";
 
+import { resolveStorageProvider } from "@/lib/storage/provider";
+
 /**
  * Server-side environment. Never import this module from a Client Component.
  *
@@ -27,7 +29,21 @@ const envSchema = z.object({
 
   BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
 
-  /** Bearer token Vercel Cron sends to /api/cron/purge. */
+  // Storage provider selection. Explicit `STORAGE_PROVIDER` is recommended
+  // when more than one provider's credentials are present.
+  STORAGE_PROVIDER: z.string().optional(),
+  NETLIFY_BLOBS_CONTEXT: z.string().optional(),
+  NETLIFY_SITE_ID: z.string().optional(),
+  NETLIFY_AUTH_TOKEN: z.string().optional(),
+  NETLIFY: z.string().optional(),
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET: z.string().optional(),
+  R2_ENDPOINT: z.string().optional(),
+  R2_REGION: z.string().optional(),
+
+  /** Bearer token sent by Vercel Cron or the Netlify scheduled functions. */
   CRON_SECRET: z.string().min(16).optional(),
 
   /** Comma-separated emails allowed to open /admin/metrics. */
@@ -64,7 +80,7 @@ export const isEmailConfigured = Boolean(
   raw.RESEND_API_KEY ?? raw.BREVO_API_KEY,
 );
 
-export const isStorageConfigured = Boolean(raw.BLOB_READ_WRITE_TOKEN);
+export const isStorageConfigured = resolveStorageProvider() !== null;
 
 export const adminEmails = (raw.ADMIN_EMAILS ?? "")
   .split(",")

@@ -21,6 +21,7 @@ import {
 import { isEmailConfigured, isStorageConfigured } from "@/lib/env";
 import { emailProvider } from "@/lib/email/send";
 import { listAuditEvents } from "@/lib/repositories/audit";
+import { storageProviderLabel } from "@/lib/storage/provider";
 import { requireSession } from "@/lib/session";
 
 import { revokeOtherSessionsAction } from "./actions";
@@ -141,7 +142,9 @@ export default async function SettingsPage() {
             <div className="flex items-center justify-between gap-3">
               <span className="text-muted">File storage</span>
               <Badge variant={isStorageConfigured ? "success" : "warning"}>
-                {isStorageConfigured ? "Vercel Blob" : "Not configured"}
+                {isStorageConfigured
+                  ? storageProviderLabel()
+                  : "Not configured"}
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-3">

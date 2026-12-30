@@ -2,7 +2,8 @@
 
 ApplyPilot handles real CVs, verified career facts, and account emails. This
 runbook covers how to detect, contain, and learn from security or availability
-incidents. It applies to the pilot deployment (Vercel + Neon + Vercel Blob +
+incidents. It applies to the pilot deployment (Vercel and/or Netlify + Neon +
+private object storage on Vercel Blob, Netlify Blobs, or Cloudflare R2 +
 Brevo/Resend + Anthropic/OpenAI).
 
 The operator of the deployment is the incident lead. The privacy contact is
@@ -18,12 +19,13 @@ The operator of the deployment is the incident lead. The privacy contact is
 
 ## Detection sources
 
-- Vercel runtime/build logs and deployment alerts.
+- Vercel and/or Netlify runtime/build logs and deployment alerts.
 - `GET /api/health` availability checks.
 - `GET /api/admin/metrics` with `Authorization: Bearer $ADMIN_SECRET` for
   aggregate counts (also visible to `ADMIN_EMAILS` at `/admin/metrics`).
 - `GET /api/cron/purge` response (`purged`, `failed`, `confirmationsSent`,
-  `auditEventsDeleted`) and Vercel Cron history.
+  `auditEventsDeleted`) and Vercel Cron history or Netlify scheduled function
+  logs.
 - CI: `npm run audit:prod`, `npm run secret:scan`, tests, and the production
   build. A red check blocks merge.
 - User reports to the operator or `privacy@applypilot.app`.
@@ -102,16 +104,19 @@ The operator of the deployment is the incident lead. The privacy contact is
 ### 5. Export, upload, or storage failure
 
 - Export route returns `503 storage_unavailable`; `500 render_failed`; `409`
-  for blocked/missing artifacts. Check `BLOB_READ_WRITE_TOKEN` and Vercel Blob
-  status.
+  for blocked/missing artifacts. Check the configured provider
+  (`STORAGE_PROVIDER` plus `BLOB_READ_WRITE_TOKEN`, Netlify Blobs access, or the
+  `R2_*` credentials/bucket) and its dashboard status. For Netlify Blobs also
+  check the `/api/storage/upload` and `/api/storage/download` route logs; for R2
+  check bucket CORS for browser uploads.
 - Upload/extraction failures map to `unsupported_type`, `too_large`,
   `too_many_pages`, `password_protected`, `unsafe_file`, `no_text`,
   `unreadable`. `unsafe_file` usually means a DOCX archive guard (entry count,
   uncompressed size, or compression ratio) rejected the file.
 - The purge cron deliberately fails closed (`500 storage_not_configured`) when
-  Blob is unavailable so rows are never deleted while files remain. Restore the
-  token, then re-run `vercel crons run /api/cron/purge` or
-  `npm run db:purge -- --hosted`.
+  storage is unavailable so rows are never deleted while files remain. Restore
+  the provider credentials, then re-run `vercel crons run /api/cron/purge`, the
+  Netlify purge scheduled function, or `npm run db:purge -- --hosted`.
 
 ### 6. Database outage or corrupted migration
 

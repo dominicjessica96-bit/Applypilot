@@ -15,9 +15,15 @@ process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
 
 // Storage tests assert the "not configured" behaviour, so make sure no real
 // credentials leak in from the developer's shell.
+delete process.env.STORAGE_PROVIDER;
 delete process.env.R2_ACCOUNT_ID;
 delete process.env.R2_ACCESS_KEY_ID;
 delete process.env.R2_SECRET_ACCESS_KEY;
 delete process.env.R2_BUCKET;
 delete process.env.R2_ENDPOINT;
+delete process.env.R2_REGION;
+delete process.env.NETLIFY;
+delete process.env.NETLIFY_BLOBS_CONTEXT;
+delete process.env.NETLIFY_SITE_ID;
+delete process.env.NETLIFY_AUTH_TOKEN;
 delete process.env.BLOB_READ_WRITE_TOKEN;

@@ -72,10 +72,12 @@ shared layout.
 
 1. Deploy to a preview/production URL and sign in with a test account containing
    a representative CV and at least one application.
-2. Lighthouse in Chrome DevTools (or `npx lighthouse <url> --preset=desktop` and
-   mobile preset), throttled mobile, on `/`, `/sign-in`, `/jobs`,
-   `/jobs/[jobId]`, `/applications/[applicationId]`, and `/privacy`. Record LCP,
-   INP, CLS, and total byte weight.
+2. Lighthouse in Chrome DevTools (or `npm run audit:lighthouse -- --url <url>`
+   when the Lighthouse CLI and Chromium are installed; the wrapper script is
+   `scripts/lighthouse-budget.mjs` and fails clearly if the CLI is missing),
+   throttled mobile, on `/`, `/sign-in`, `/jobs`, `/jobs/[jobId]`,
+   `/applications/[applicationId]`, and `/privacy`. Record LCP, INP, CLS, and
+   total byte weight.
 3. Check cached `/jobs` TTFB in Vercel logs or with `curl -w "%{time_starttransfer}"`.
 4. Capture `EXPLAIN (ANALYZE, BUFFERS)` for the main queries on Neon.
 5. Save screenshots/JSON reports with the release notes.
@@ -95,11 +97,14 @@ shared layout.
 
 ### Pending manual/automated axe audit
 
-The repository does not yet include Playwright or axe-core, so the Phase 8 exit
-gate item **"zero serious axe issues"** is **not yet evidenced** by an automated
+The repository now includes a Playwright + `@axe-core/playwright` suite for the
+public routes (`tests/playwright/axe-test.ts`, run with `npm run test:e2e` after
+`npx playwright install chromium`). It has **not** been run yet in this
+environment, and it does not cover signed-in pages, so the Phase 8 exit gate
+item **"zero serious axe issues"** is still **not yet evidenced** by an automated
 run. Complete this before launch:
 
-1. Run axe DevTools (or Playwright + `@axe-core/playwright`) on every key route,
+1. Run the Playwright axe suite and axe DevTools on every key route,
    unauthenticated and authenticated:
    `/`, `/sign-in`, `/sign-up`, `/reset`, `/profile`, `/profile/review`,
    `/preferences`, `/jobs`, `/jobs/[jobId]`, `/jobs/[jobId]/match`,

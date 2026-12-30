@@ -6,7 +6,10 @@ import { isCronAuthorised } from "@/lib/security/cron";
 import { logFailure } from "@/lib/security/log";
 import { storageStatus } from "@/lib/storage/blob";
 
-/** Vercel Cron calls this once a day with `Authorization: Bearer $CRON_SECRET`. */
+/**
+ * Vercel Cron and the Netlify scheduled function call this once a day with
+ * `Authorization: Bearer $CRON_SECRET`.
+ */
 const RETENTION_HOURS = 24;
 const AUDIT_RETENTION_DAYS = 365;
 
@@ -20,7 +23,7 @@ export async function GET(request: Request) {
   if (storageStatus() !== "configured") {
     logFailure(
       "cron.purge",
-      "BLOB_READ_WRITE_TOKEN is missing; refusing to purge without deleting CV files",
+      "No storage provider is configured; refusing to purge without deleting CV files",
     );
 
     return Response.json({ error: "storage_not_configured" }, { status: 500 });

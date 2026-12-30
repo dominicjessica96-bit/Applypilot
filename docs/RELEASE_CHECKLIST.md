@@ -32,26 +32,29 @@ CI (`.github/workflows/ci.yml`) runs `db:check`, `secret:scan`, `audit:prod`,
 
 ## 2. Configuration and environment
 
-Set these in the Vercel project (Production; Preview if used):
+Set these in every host project you deploy (Vercel and/or Netlify; Production,
+and Preview if used). See `docs/DEPLOYMENT.md` for the full matrix.
 
 | Variable | Requirement |
 |---|---|
-| `DATABASE_URL` | Neon pooled connection string (produces Postgres mode) |
+| `DATABASE_URL` | Neon pooled connection string (produces Postgres mode); same database for both hosts |
 | `BETTER_AUTH_SECRET` | 32+ random characters (`openssl rand -base64 32`); production refuses to start without it |
-| `BETTER_AUTH_URL` | Deployed origin, e.g. `https://applypilot-plum-one.vercel.app` |
-| `NEXT_PUBLIC_APP_URL` | Same deployed origin |
-| `BLOB_READ_WRITE_TOKEN` | Private Vercel Blob store |
+| `BETTER_AUTH_URL` | Deployed origin for that host, e.g. `https://applypilot-plum-one.vercel.app` or the Netlify URL |
+| `NEXT_PUBLIC_APP_URL` | Same deployed origin as `BETTER_AUTH_URL` |
+| `STORAGE_PROVIDER` + credentials | One of: `vercel-blob` + `BLOB_READ_WRITE_TOKEN`, `netlify-blobs` (`NETLIFY_SITE_ID`/`NETLIFY_AUTH_TOKEN` outside Netlify), or `r2` + `R2_*`; use R2 and the same bucket for dual hosting |
 | `BREVO_API_KEY` + `EMAIL_FROM` **or** `RESEND_API_KEY` + `EMAIL_FROM` | Transactional email for verification, reset, deletion confirmation |
-| `CRON_SECRET` | 16+ random characters; Vercel Cron sends it as Bearer token |
-| `ADMIN_EMAILS` | Comma-separated operator emails allowed on `/admin/metrics` |
-| `ADMIN_SECRET` | 16+ random characters for `Authorization: Bearer` on `/api/admin/metrics` |
+| `CRON_SECRET` | 16+ random characters; Vercel Cron or the Netlify scheduled functions send it as a Bearer token |
+| `NETLIFY_CRONS_ENABLED` | `true` on Netlify only when Netlify is the single cron host; otherwise unset/false |
+| `ADMIN_EMAILS` | Comma-separated operator emails allowed on `/admin/metrics` and `/admin/jobs` |
+| `ADMIN_SECRET` | 16+ random characters for `Authorization: Bearer` on `/api/admin/metrics` and `/api/admin/jobs/import` |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | Primary generation provider plus fallback (see `LLM_PROVIDER`, `LLM_MODEL_*`) |
 | `LLM_PROVIDER` (optional) | `anthropic`, `openai`, or `fixture`; set explicitly if you want to pin a provider |
 | `ENABLE_DESIGN_GALLERY` | Leave unset/false in production |
 
-- [ ] All variables present for the target environment.
+- [ ] All variables present for the target environment(s).
 - [ ] No `.env*` file (other than `.env.example`) is committed; `secret:scan` is clean.
-- [ ] `BLOB_READ_WRITE_TOKEN` points at a **private** store.
+- [ ] Storage bucket/store is **private** and only one storage backend is shared by every host that serves users.
+- [ ] Only one host has cron scheduling enabled (Vercel `vercel.json` or Netlify `NETLIFY_CRONS_ENABLED=true`).
 - [ ] Sender address/domain verified with Brevo or Resend (SPF/DKIM/DMARC if using a domain).
 - [ ] Provider spend alerts and uptime checks configured (see `docs/SECURITY_CHECKLIST.md`).
 
@@ -72,9 +75,10 @@ Before deploying:
       must allow port 5432 to Neon).
 - [ ] Confirm `drizzle.__drizzle_migrations` includes 0003, 0004, and 0005.
 - [ ] Seed/curate the catalog after migrating: `npm run db:seed:jobs -- --hosted`
-      or `npm run db:import-jobs -- --hosted --file <curated.csv>`.
-- [ ] Trigger cache revalidation (`vercel crons run /api/cron/jobs` or
-      `--revalidate`).
+      or `npm run db:import-jobs -- --hosted --file <curated.csv>`, or upload a
+      reviewed CSV at `/admin/jobs` as an admin.
+- [ ] Trigger cache revalidation (`vercel crons run /api/cron/jobs`,
+      `netlify functions:invoke jobs-scheduled`, or `--revalidate`).
 
 ## 4. Post-deploy smoke checks
 
@@ -101,12 +105,15 @@ Run against the deployed URL after the first deploy or any redeploy:
 - [ ] Download `/api/account/export`; confirm JSON attachment, `no-store`, and
       that another account's data is absent.
 - [ ] Request account deletion on a throwaway account; confirm access is revoked
-      immediately. After 24h trigger `vercel crons run /api/cron/purge` (or run
-      `npm run db:purge -- --hosted`) and confirm DB rows, Blob objects, and
-      verification rows are gone and the confirmation email was sent.
+      immediately. After 24h trigger `vercel crons run /api/cron/purge` (or the
+      Netlify function / `npm run db:purge -- --hosted`) and confirm DB rows,
+      stored objects, and verification rows are gone and the confirmation email
+      was sent.
 - [ ] `curl -H "Authorization: Bearer $ADMIN_SECRET" https://<domain>/api/admin/metrics`
       returns aggregate JSON and `no-store`; without the secret it returns 401;
-      `/admin/metrics` returns 404 for a non-admin account.
+      `/admin/metrics` returns 404 for a non-admin account. `/admin/jobs` renders
+      for an admin and 404s for a non-admin; a dry-run upload previews without
+      publishing and a real upload updates the catalog.
 - [ ] Unauthorized `POST /api/applications/<id>/export` without browser origin
       headers returns `403 forbidden_origin`; another user's application returns
       404.

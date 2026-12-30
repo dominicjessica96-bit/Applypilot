@@ -12,9 +12,16 @@
 
 # testing
 /coverage
+/playwright-report/
+/test-results/
+/lighthouse-report/
+/lighthouse-report.json
 
 # local database and uploads
 /.data/
+# curated job CSVs contain full posting descriptions; keep them local unless
+# explicitly reviewed and committed.
+/data/
 
 # next.js
 /.next/

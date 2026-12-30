@@ -112,7 +112,7 @@ describe("same-origin guard", () => {
 describe("log redaction", () => {
   it("redacts emails, bearer tokens, provider keys, and IPs", () => {
     const value = redactForLog(
-      "failed for ada@example.test Authorization: Bearer abc.def.ghi key sk_live_1234567890abcdef123456 ip 203.0.113.9",
+      "failed for ada@example.test Authorization: Bearer abc.def.ghi key sk_live_test123 ip 203.0.113.9",
     );
 
     expect(value).not.toContain("ada@example.test");

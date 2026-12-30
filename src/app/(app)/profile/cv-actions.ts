@@ -85,6 +85,7 @@ export async function createCvUploadAction(input: {
       userId: user.id,
       key,
       contentType: parsed.data.contentType,
+      sizeBytes: parsed.data.sizeBytes,
     });
 
     return {

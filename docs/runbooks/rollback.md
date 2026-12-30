@@ -1,8 +1,10 @@
 # Rollback runbook
 
-The pilot runs on Vercel with a Neon Postgres database and Vercel Blob storage.
-Application rollbacks are instant; database changes are **forward-only** and use
-compensating migrations. Never edit a migration that has already been applied.
+The pilot runs on Vercel and/or Netlify with a shared Neon Postgres database and
+one shared private object store (Vercel Blob, Netlify Blobs, or S3-compatible
+R2). Application rollbacks are instant; database changes are **forward-only**
+and use compensating migrations. Never edit a migration that has already been
+applied.
 
 ## Decide
 
@@ -31,12 +33,26 @@ compensating migrations. Never edit a migration that has already been applied.
    it in Vercel → Settings → Environment Variables and redeploy rather than
    disabling the feature.
 
+### Application rollback (Netlify)
+
+1. Open the Netlify site **Deploys** page.
+2. Find the last deploy with known-good behaviour and use **Publish deploy** /
+   **Roll back to this deploy** (or run `netlify deploy --prod` from the last
+   known-good commit).
+3. Verify `/api/health`, sign-in, an export, and that `/api/cron/purge` rejects
+   unauthorised requests on the Netlify URL.
+4. Environment variables are shared across deploys; update them in Site
+   configuration and redeploy if the rolled-back build needs different values.
+
+If both hosts are live, roll back **both** to compatible commits so schema and
+storage expectations stay aligned.
+
 ### Rollback does not change these
 
 - Environment variables and secrets (rotate or update them explicitly).
 - Database schema or data.
-- Vercel Blob objects.
-- Cron schedules in `vercel.json`.
+- Stored objects in the configured bucket (Vercel Blob, Netlify Blobs, or R2).
+- Cron schedules in `vercel.json` or `netlify/functions/*` / `NETLIFY_CRONS_ENABLED`.
 
 ## Database migrations
 
@@ -67,8 +83,9 @@ Rules:
 If a deployment exposed a secret, rollback is insufficient because the old
 deployment also contains it:
 
-1. Rotate at the provider (Neon, Vercel Blob, Brevo/Resend, Anthropic/OpenAI).
-2. Update Vercel environment variables for Production (and Preview if used).
+1. Rotate at the provider (Neon, the configured storage provider, Brevo/Resend, Anthropic/OpenAI).
+2. Update environment variables on every host that serves the app (Vercel and
+   Netlify Production, plus Preview if used).
 3. Redeploy the current good commit so the new env is picked up.
 4. Rotating `BETTER_AUTH_SECRET` signs everyone out; tell testers to sign in
    again. Rotating `CRON_SECRET` requires the same value in Vercel's cron

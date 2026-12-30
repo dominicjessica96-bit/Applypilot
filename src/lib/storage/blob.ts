@@ -1,20 +1,16 @@
 import { randomUUID } from "node:crypto";
 
-import {
-  del,
-  get,
-  issueSignedToken,
-  list,
-  presignUrl,
-  put,
-} from "@vercel/blob";
-
-import { isStorageConfigured } from "@/lib/env";
+import { MAX_UPLOAD_BYTES } from "./limits";
+import { netlifyBlobsBackend } from "./netlify-blobs";
+import { resolveStorageProvider } from "./provider";
+import { r2Backend } from "./r2";
+import type { StorageBackend } from "./types";
+import { vercelBlobBackend } from "./vercel-blob";
 
 export class StorageNotConfiguredError extends Error {
   constructor() {
     super(
-      "File storage is not configured. Add BLOB_READ_WRITE_TOKEN to enable uploads.",
+      "File storage is not configured. Configure Vercel Blob, Netlify Blobs, or S3-compatible storage to enable uploads.",
     );
     this.name = "StorageNotConfiguredError";
   }
@@ -27,23 +23,31 @@ export class StorageKeyError extends Error {
   }
 }
 
-/** CVs are small; anything larger is a mistake or an attack. */
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+function resolveBackend(): StorageBackend | null {
+  const provider = resolveStorageProvider();
 
-/** A signed token is a bearer credential, so keep its life short. */
-const MAX_URL_TTL_SECONDS = 15 * 60;
+  if (provider === "vercel-blob") return vercelBlobBackend;
+  if (provider === "netlify-blobs") return netlifyBlobsBackend;
+  if (provider === "r2") return r2Backend;
+  return null;
+}
 
-function requireStorage(): void {
-  if (!isStorageConfigured) throw new StorageNotConfiguredError();
+function requireStorage(): StorageBackend {
+  const backend = resolveBackend();
+
+  if (!backend) throw new StorageNotConfiguredError();
+
+  return backend;
 }
 
 export function storageStatus(): "configured" | "not_configured" {
-  return isStorageConfigured ? "configured" : "not_configured";
+  return resolveBackend() ? "configured" : "not_configured";
 }
 
 /**
  * Every object lives under the owner's prefix. The prefix is the only
- * authorization boundary for storage, so it is checked again before signing.
+ * authorization boundary for storage, so it is checked again before signing
+ * or proxying.
  */
 export function buildUserKey(userId: string, fileName: string): string {
   if (!userId || userId.includes("/") || userId.includes("..")) {
@@ -84,51 +88,27 @@ export function assertUserKey(userId: string, key: string): void {
   }
 }
 
-function urlExpiry(expiresIn?: number): number {
-  const seconds = Math.min(
-    expiresIn ?? MAX_URL_TTL_SECONDS,
-    MAX_URL_TTL_SECONDS,
-  );
-
-  return Date.now() + seconds * 1000;
-}
-
 /**
- * Presigned PUT for the browser. The content type and size limit are embedded
- * in the signature, so the CDN rejects a body that does not match — the client
- * cannot talk its way past them.
+ * Creates the browser upload target. Vercel Blob and S3-compatible storage
+ * return short-lived presigned PUT URLs; Netlify Blobs returns an authenticated
+ * same-origin route because it has no presigning support.
  */
 export async function createUploadUrl(input: {
   userId: string;
   key: string;
   contentType: string;
   expiresIn?: number;
+  sizeBytes?: number;
 }): Promise<string> {
   assertUserKey(input.userId, input.key);
-  requireStorage();
+  const backend = requireStorage();
 
-  const validUntil = urlExpiry(input.expiresIn);
-
-  const token = await issueSignedToken({
-    pathname: input.key,
-    operations: ["put"],
-    allowedContentTypes: [input.contentType],
-    maximumSizeInBytes: MAX_UPLOAD_BYTES,
-    validUntil,
+  return backend.createUploadUrl({
+    key: input.key,
+    contentType: input.contentType,
+    expiresIn: input.expiresIn,
+    sizeBytes: input.sizeBytes,
   });
-
-  const { presignedUrl } = await presignUrl(token, {
-    operation: "put",
-    pathname: input.key,
-    access: "private",
-    validUntil,
-    allowedContentTypes: [input.contentType],
-    maximumSizeInBytes: MAX_UPLOAD_BYTES,
-    addRandomSuffix: false,
-    allowOverwrite: false,
-  });
-
-  return presignedUrl;
 }
 
 export async function createDownloadUrl(input: {
@@ -137,29 +117,18 @@ export async function createDownloadUrl(input: {
   expiresIn?: number;
 }): Promise<string> {
   assertUserKey(input.userId, input.key);
-  requireStorage();
+  const backend = requireStorage();
 
-  const validUntil = urlExpiry(input.expiresIn);
-
-  const token = await issueSignedToken({
-    pathname: input.key,
-    operations: ["get"],
-    validUntil,
+  return backend.createDownloadUrl({
+    key: input.key,
+    expiresIn: input.expiresIn,
   });
-
-  const { presignedUrl } = await presignUrl(token, {
-    operation: "get",
-    pathname: input.key,
-    access: "private",
-    validUntil,
-  });
-
-  return presignedUrl;
 }
 
 /**
- * Writes a server-rendered export to private storage. The key must already be
- * under the owner's prefix; callers build it with `buildUserKey`.
+ * Writes a server-rendered export (or a proxied upload) to private storage.
+ * The key must already be under the owner's prefix; callers build it with
+ * `buildUserKey`.
  */
 export async function putObject(input: {
   userId: string;
@@ -168,38 +137,27 @@ export async function putObject(input: {
   contentType: string;
 }): Promise<void> {
   assertUserKey(input.userId, input.key);
-  requireStorage();
 
   if (input.body.byteLength > MAX_UPLOAD_BYTES) {
     throw new Error("That file is too large for storage.");
   }
 
-  await put(input.key, Buffer.from(input.body), {
-    access: "private",
+  const backend = requireStorage();
+
+  await backend.putObject({
+    key: input.key,
+    body: input.body,
     contentType: input.contentType,
-    addRandomSuffix: false,
-    allowOverwrite: false,
   });
 }
 
 /** Reads a private object back for server-side validation and extraction. */
 export async function readObject(key: string): Promise<Uint8Array> {
-  requireStorage();
-
-  const result = await get(key, { access: "private" });
-
-  if (!result || result.statusCode !== 200) {
-    throw new Error("That file could not be read back from storage.");
-  }
-
-  const buffer = await new Response(result.stream).arrayBuffer();
-
-  return new Uint8Array(buffer);
+  return requireStorage().readObject(key);
 }
 
 export async function deleteObject(key: string): Promise<void> {
-  requireStorage();
-  await del(key);
+  await requireStorage().deleteObject(key);
 }
 
 /**
@@ -207,22 +165,9 @@ export async function deleteObject(key: string): Promise<void> {
  * Returns 0 when storage is not configured, so local development still works.
  */
 export async function deleteUserObjects(userId: string): Promise<number> {
-  if (!isStorageConfigured) return 0;
+  const backend = resolveBackend();
 
-  const prefix = `users/${userId}/`;
-  let cursor: string | undefined;
-  let deleted = 0;
+  if (!backend) return 0;
 
-  do {
-    const page = await list({ prefix, cursor });
-
-    if (page.blobs.length > 0) {
-      await del(page.blobs.map((blob) => blob.url));
-      deleted += page.blobs.length;
-    }
-
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
-
-  return deleted;
+  return backend.deleteUserObjects(userId);
 }

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/app/page-header";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -49,6 +51,11 @@ export default async function AdminMetricsPage() {
         eyebrow="Admin only"
         title="Pilot metrics"
         description="Live aggregate counts from the production database. No personal data or CV content is shown here."
+        actions={
+          <Button asChild variant="secondary">
+            <Link href="/admin/jobs">Import jobs</Link>
+          </Button>
+        }
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
