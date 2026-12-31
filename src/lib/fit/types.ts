@@ -133,9 +133,6 @@ export function fitStatusFromCriteria(criteria: FitCriterion[]): FitStatus {
   const notEligible = criteria.filter(
     (c) => c.status === "not-eligible",
   ).length;
-  const notEvidenced = criteria.filter(
-    (c) => c.status === "not-evidenced",
-  ).length;
 
   const total = supported + partial + notEligible;
 

@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { auth } from "@/lib/auth";
 import { session, user } from "@/lib/db/schema";
+import {
+  authIpAddressHeaders,
+  clientIpFromHeaders,
+} from "@/lib/security/client-ip";
 import { resetRateLimits } from "@/lib/security/rate-limit";
 
 import { db, setupTestDatabase } from "./helpers/db";
@@ -40,6 +44,37 @@ describe("Better Auth hardening", () => {
       sameSite: "lax",
       path: "/",
     });
+    expect(options.advanced?.ipAddress?.ipAddressHeaders).toEqual([
+      "x-forwarded-for",
+    ]);
+  });
+
+  it("trusts the host-specific client IP header for rate limiting", () => {
+    expect(authIpAddressHeaders({ globalNetlify: {} })).toEqual([
+      "x-nf-client-connection-ip",
+    ]);
+    expect(authIpAddressHeaders({ envNetlify: "true" })).toEqual([
+      "x-nf-client-connection-ip",
+    ]);
+    expect(authIpAddressHeaders({})).toEqual(["x-forwarded-for"]);
+    expect(
+      authIpAddressHeaders({ globalNetlify: null, envNetlify: "false" }),
+    ).toEqual(["x-forwarded-for"]);
+  });
+
+  it("keys request rate limits on the host-specific client IP", () => {
+    const headers = new Headers({
+      "x-nf-client-connection-ip": "203.0.113.10",
+      "x-forwarded-for": "198.51.100.1, 10.0.0.1",
+    });
+
+    expect(clientIpFromHeaders(headers, { globalNetlify: {} })).toBe(
+      "203.0.113.10",
+    );
+    expect(clientIpFromHeaders(headers, {})).toBe("198.51.100.1");
+    expect(clientIpFromHeaders(new Headers(), { globalNetlify: {} })).toBe(
+      "unknown",
+    );
   });
 
   it("sets HttpOnly + SameSite=Lax cookies and rejects expired sessions", async () => {

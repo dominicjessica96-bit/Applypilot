@@ -10,6 +10,7 @@ import {
 } from "@/lib/email/auth-emails";
 import { authSecret, env } from "@/lib/env";
 import { getProfile } from "@/lib/repositories/profiles";
+import { authIpAddressHeaders } from "@/lib/security/client-ip";
 
 const trustedOrigins = Array.from(
   new Set([env.appUrl, env.BETTER_AUTH_URL].filter(Boolean)),
@@ -33,6 +34,9 @@ export const auth = betterAuth({
     },
   },
   advanced: {
+    ipAddress: {
+      ipAddressHeaders: authIpAddressHeaders(),
+    },
     useSecureCookies: env.isProduction,
     defaultCookieAttributes: {
       httpOnly: true,

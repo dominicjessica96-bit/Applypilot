@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   Briefcase,
-  CalendarDays,
   ExternalLink,
   MapPin,
   ShieldCheck,
@@ -12,7 +11,6 @@ import {
 } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/domain/status-pill";
 import {
@@ -24,15 +22,13 @@ import {
 } from "@/components/ui/card";
 import { FitSummary } from "@/components/domain/fit-summary";
 import { mayBeClosed, summarize } from "@/lib/jobs/normalize";
-import { WORK_MODE_LABELS, isWorkMode } from "@/lib/jobs/types";
 import { getJobForUser, getSavedJobIds } from "@/lib/repositories/jobs";
 import { requireSession } from "@/lib/session";
 
 import { SaveJobButton } from "../save-job-button";
 
 import { getFitAnalysisForJob } from "@/lib/repositories/fit";
-import type { FitAnalysisResult, FitAnalysisView } from "@/lib/fit/types";
-import type { FitCriterion } from "@/lib/fit/types";
+import type { FitAnalysisView } from "@/lib/fit/types";
 import { fitStatusFromCriteria } from "@/lib/fit/types";
 
 export const FIT_ANALYZER_VERSION = "deterministic-v1";
@@ -250,7 +246,7 @@ export default async function JobDetailPage({
                 {fitAnalysis.state === "ready" &&
                 fitAnalysis.analysis?.criteria.length > 0 ? (
                   <ul className="space-y-3">
-                    {fitAnalysis.analysis.criteria.map((criterion, i) => (
+                    {fitAnalysis.analysis.criteria.map((criterion) => (
                       <li
                         key={criterion.id}
                         className="border-line flex flex-col gap-3 border-b py-4 last:border-b-0 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
