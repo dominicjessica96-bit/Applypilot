@@ -53,6 +53,135 @@ async function fetchJson(url: string): Promise<unknown> {
   return response.json();
 }
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const REQUEST_GAP_MS = 120;
+const JOBICY_PAGE_SIZE = 100;
+const HIMALAYAS_PAGE_SIZE = 20;
+const MAX_SEARCH_PAGES = 3;
+
+function asJobArray(data: unknown): unknown[] {
+  if (!data || typeof data !== "object") return [];
+  const jobs = (data as Json).jobs;
+  return Array.isArray(jobs) ? jobs : [];
+}
+
+/** Jobicy's unified endpoint paginates by cursor and returns up to 100 jobs. */
+async function loadJobicyCatalog(limit: number): Promise<unknown[]> {
+  const maxPages = Math.max(
+    1,
+    Math.min(10, Math.ceil(limit / JOBICY_PAGE_SIZE)),
+  );
+  const jobs: unknown[] = [];
+  let cursor: string | null = null;
+
+  for (let page = 0; page < maxPages; page += 1) {
+    const params = new URLSearchParams({ count: String(JOBICY_PAGE_SIZE) });
+    if (cursor) params.set("cursor", cursor);
+
+    const data = (await fetchJson(
+      `https://jobicy.com/api/jobs?${params.toString()}`,
+    )) as Json;
+    const items = asJobArray(data);
+    jobs.push(...items);
+
+    const nextCursor = str(data.nextCursor);
+    if (!nextCursor || nextCursor === cursor || data.hasMore === false) break;
+
+    cursor = nextCursor;
+    await sleep(REQUEST_GAP_MS);
+  }
+
+  return jobs;
+}
+
+/** Himalayas browse maxes out at 20 jobs per page; cursor pagination is preferred. */
+async function loadHimalayasCatalog(limit: number): Promise<unknown[]> {
+  const maxPages = Math.max(
+    1,
+    Math.min(10, Math.ceil(limit / HIMALAYAS_PAGE_SIZE)),
+  );
+  const jobs: unknown[] = [];
+  let cursor: string | null = null;
+
+  for (let page = 0; page < maxPages; page += 1) {
+    const params = new URLSearchParams({
+      limit: String(HIMALAYAS_PAGE_SIZE),
+    });
+    if (cursor) params.set("cursor", cursor);
+
+    const data = (await fetchJson(
+      `https://himalayas.app/jobs/api?${params.toString()}`,
+    )) as Json;
+    const items = asJobArray(data);
+    jobs.push(...items);
+
+    const nextCursor = str(data.nextCursor);
+    if (!nextCursor || nextCursor === cursor) break;
+
+    cursor = nextCursor;
+    await sleep(REQUEST_GAP_MS);
+  }
+
+  return jobs;
+}
+
+async function loadJobicyKeyword(keyword: string): Promise<unknown[]> {
+  const jobs: unknown[] = [];
+  let cursor: string | null = null;
+
+  for (let page = 0; page < MAX_SEARCH_PAGES; page += 1) {
+    const params = new URLSearchParams({
+      count: String(JOBICY_PAGE_SIZE),
+      tag: keyword,
+      order: "match",
+    });
+    if (cursor) params.set("cursor", cursor);
+
+    const data = (await fetchJson(
+      `https://jobicy.com/api/jobs?${params.toString()}`,
+    )) as Json;
+    const items = asJobArray(data);
+    jobs.push(...items);
+
+    const nextCursor = str(data.nextCursor);
+    if (!nextCursor || nextCursor === cursor || data.hasMore === false) break;
+
+    cursor = nextCursor;
+    await sleep(REQUEST_GAP_MS);
+  }
+
+  return jobs;
+}
+
+/**
+ * Himalayas' country filter also includes worldwide-friendly roles, so
+ * `country=NG` returns both Nigeria-only and globally open postings.
+ */
+async function loadHimalayasKeyword(keyword: string): Promise<unknown[]> {
+  const jobs: unknown[] = [];
+
+  for (let page = 1; page <= MAX_SEARCH_PAGES; page += 1) {
+    const params = new URLSearchParams({
+      q: keyword,
+      country: "NG",
+      sort: "recent",
+      ai_training: "hide",
+      page: String(page),
+    });
+
+    const data = (await fetchJson(
+      `https://himalayas.app/jobs/api/search?${params.toString()}`,
+    )) as Json;
+    const items = asJobArray(data);
+    jobs.push(...items);
+
+    if (items.length === 0) break;
+    await sleep(REQUEST_GAP_MS);
+  }
+
+  return jobs;
+}
+
 const LANGUAGE_SPECIFIC =
   /\b(german|deutsch|french|français|spanish|español|italian|japanese|korean|chinese|mandarin|dutch|portuguese|polish|russian)\b/i;
 
@@ -125,7 +254,7 @@ function fromJobicy(raw: Json): SeedJob | null {
     sourceName: "Jobicy",
     sourceTermsUrl: "https://jobicy.com/terms",
     postedAt: date(raw.pubDate),
-    expiresAt: null,
+    expiresAt: date(raw.expiryDate),
   };
 }
 
@@ -164,7 +293,8 @@ function fromHimalayas(raw: Json): SeedJob | null {
   if (!title || !company || !sourceUrl) return null;
 
   const restrictions = textList(raw.locationRestrictions);
-  const location = restrictions.length > 0 ? restrictions.join(", ") : null;
+  const location =
+    restrictions.length > 0 ? restrictions.join(", ") : "Worldwide";
   const description = htmlToText(
     str(raw.description) ?? str(raw.excerpt) ?? "",
   );
@@ -191,90 +321,33 @@ export type SeedCollection = {
   errors: string[];
 };
 
-/**
- * Fetches from four public job APIs, normalizes the results, and ranks roles
- * that are open to Nigeria first. The full descriptions go to the private
- * database; only a short summary is ever rendered.
- */
-export async function collectSeedJobs(limit = 36): Promise<SeedCollection> {
-  const errors: string[] = [];
+type SourceSpec = {
+  name: string;
+  load: () => Promise<unknown[]>;
+};
 
-  const sources: Array<{ name: string; load: () => Promise<unknown[]> }> = [
-    {
-      name: "Remotive",
-      load: async () => {
-        const data = (await fetchJson(
-          "https://remotive.com/api/remote-jobs",
-        )) as Json;
-        return Array.isArray(data.jobs) ? (data.jobs as unknown[]) : [];
-      },
-    },
-    {
-      name: "Jobicy",
-      load: async () => {
-        const data = (await fetchJson(
-          "https://jobicy.com/api/v2/remote-jobs?count=50",
-        )) as Json;
-        return Array.isArray(data.jobs) ? (data.jobs as unknown[]) : [];
-      },
-    },
-    {
-      name: "Working Nomads",
-      load: async () => {
-        const data = await fetchJson(
-          "https://www.workingnomads.com/api/exposed_jobs/",
-        );
-        return Array.isArray(data) ? data : [];
-      },
-    },
-    {
-      name: "Himalayas",
-      load: async () => {
-        const data = (await fetchJson(
-          "https://himalayas.app/jobs/api?limit=50",
-        )) as Json;
-        return Array.isArray(data.jobs) ? (data.jobs as unknown[]) : [];
-      },
-    },
-  ];
+const MAPPERS: Record<string, (raw: Json) => SeedJob | null> = {
+  Remotive: fromRemotive,
+  Jobicy: fromJobicy,
+  "Working Nomads": fromWorkingNomads,
+  Himalayas: fromHimalayas,
+};
 
-  const results = await Promise.allSettled(
-    sources.map(async (source) => ({
-      name: source.name,
-      items: await source.load(),
-    })),
+async function loadRemotive(): Promise<unknown[]> {
+  const data = (await fetchJson(
+    "https://remotive.com/api/remote-jobs",
+  )) as Json;
+  return Array.isArray(data.jobs) ? (data.jobs as unknown[]) : [];
+}
+
+async function loadWorkingNomads(): Promise<unknown[]> {
+  const data = await fetchJson(
+    "https://www.workingnomads.com/api/exposed_jobs/",
   );
+  return Array.isArray(data) ? data : [];
+}
 
-  const collected: SeedJob[] = [];
-
-  results.forEach((result, index) => {
-    const name = sources[index].name;
-
-    if (result.status === "rejected") {
-      errors.push(
-        `${name}: ${result.reason instanceof Error ? result.reason.message : String(result.reason)}`,
-      );
-      return;
-    }
-
-    const mapper =
-      name === "Remotive"
-        ? fromRemotive
-        : name === "Jobicy"
-          ? fromJobicy
-          : name === "Working Nomads"
-            ? fromWorkingNomads
-            : fromHimalayas;
-
-    for (const item of result.value.items) {
-      if (!item || typeof item !== "object") continue;
-
-      const job = mapper(item as Json);
-
-      if (job && isUseful(job)) collected.push(job);
-    }
-  });
-
+function dedupeAndRank(collected: SeedJob[], limit: number): SeedJob[] {
   const seen = new Set<string>();
   const unique: SeedJob[] = [];
 
@@ -300,5 +373,116 @@ export async function collectSeedJobs(limit = 36): Promise<SeedCollection> {
     return (b.postedAt?.getTime() ?? 0) - (a.postedAt?.getTime() ?? 0);
   });
 
-  return { jobs: ranked.slice(0, limit), errors };
+  return ranked.slice(0, limit);
+}
+
+type CollectedSources = {
+  collected: SeedJob[];
+  errors: string[];
+};
+
+async function collectFromSources(
+  sources: SourceSpec[],
+): Promise<CollectedSources> {
+  const errors: string[] = [];
+  const results = await Promise.allSettled(
+    sources.map(async (source) => ({
+      name: source.name,
+      items: await source.load(),
+    })),
+  );
+
+  const collected: SeedJob[] = [];
+
+  results.forEach((result, index) => {
+    const name = sources[index].name;
+
+    if (result.status === "rejected") {
+      errors.push(
+        `${name}: ${result.reason instanceof Error ? result.reason.message : String(result.reason)}`,
+      );
+      return;
+    }
+
+    const mapper = MAPPERS[name];
+
+    for (const item of result.value.items) {
+      if (!item || typeof item !== "object") continue;
+
+      const job = mapper(item as Json);
+
+      if (job && isUseful(job)) collected.push(job);
+    }
+  });
+
+  return { collected, errors };
+}
+
+/**
+ * Fetches from four public job APIs, normalizes the results, and ranks roles
+ * that are open to Nigeria first. The full descriptions go to the private
+ * database; only a short summary is ever rendered.
+ */
+export async function collectSeedJobs(limit = 36): Promise<SeedCollection> {
+  const sources: SourceSpec[] = [
+    { name: "Remotive", load: loadRemotive },
+    { name: "Jobicy", load: () => loadJobicyCatalog(limit) },
+    { name: "Working Nomads", load: loadWorkingNomads },
+    { name: "Himalayas", load: () => loadHimalayasCatalog(limit) },
+  ];
+
+  const { collected, errors } = await collectFromSources(sources);
+  return { jobs: dedupeAndRank(collected, limit), errors };
+}
+
+/**
+ * Keyword-aware search for curation exports. Jobicy is queried through its
+ * unified API's `tag` filter; Himalayas uses its search API filtered to roles
+ * open to Nigeria (which also includes worldwide roles). Remotive and Working
+ * Nomads have no usable server-side keyword search, so their current snapshots
+ * are scanned locally.
+ */
+export async function searchPublicJobs(
+  keywords: string[],
+  limit = 500,
+): Promise<SeedCollection> {
+  const uniqueKeywords = Array.from(
+    new Set(keywords.map((keyword) => keyword.trim()).filter(Boolean)),
+  );
+
+  if (uniqueKeywords.length === 0) {
+    return { jobs: [], errors: [] };
+  }
+
+  const loadJobicyKeywords = async (): Promise<unknown[]> => {
+    const jobs: unknown[] = [];
+
+    for (const keyword of uniqueKeywords) {
+      jobs.push(...(await loadJobicyKeyword(keyword)));
+      await sleep(REQUEST_GAP_MS);
+    }
+
+    return jobs;
+  };
+
+  const loadHimalayasKeywords = async (): Promise<unknown[]> => {
+    const jobs: unknown[] = [];
+
+    for (const keyword of uniqueKeywords) {
+      jobs.push(...(await loadHimalayasKeyword(keyword)));
+      await sleep(REQUEST_GAP_MS);
+    }
+
+    return jobs;
+  };
+
+  const sources: SourceSpec[] = [
+    { name: "Remotive", load: loadRemotive },
+    { name: "Jobicy", load: loadJobicyKeywords },
+    { name: "Working Nomads", load: loadWorkingNomads },
+    { name: "Himalayas", load: loadHimalayasKeywords },
+  ];
+
+  const { collected, errors } = await collectFromSources(sources);
+  return { jobs: dedupeAndRank(collected, limit), errors };
 }

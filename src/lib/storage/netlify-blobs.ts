@@ -33,6 +33,10 @@ function downloadRoute(key: string): string {
 export const netlifyBlobsBackend: StorageBackend = {
   name: "netlify-blobs",
 
+  async checkHealth() {
+    await (await store()).list({ prefix: "users/", paginate: false });
+  },
+
   async createUploadUrl(input) {
     return uploadRoute(input.key);
   },

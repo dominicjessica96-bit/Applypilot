@@ -18,10 +18,30 @@ function option(name: string): string | undefined {
 }
 
 const limit = Number(option("limit") ?? "50");
-const out = option("out") ?? "data/jobs-curation.csv";
+const keywords = (option("keywords") ?? "")
+  .split(",")
+  .map((keyword) => keyword.trim().toLowerCase())
+  .filter(Boolean);
+const out =
+  option("out") ??
+  (keywords.length > 0
+    ? "data/jobs-keyword-curation.csv"
+    : "data/jobs-curation.csv");
 
-if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-  throw new Error("--limit must be a whole number between 1 and 100.");
+if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
+  throw new Error("--limit must be a whole number between 1 and 200.");
+}
+
+function matchesKeywords(title: string): boolean {
+  const normalized = title.toLowerCase();
+
+  return keywords.some((keyword) => {
+    if (/^[a-z0-9]+$/.test(keyword) && keyword.length <= 4) {
+      return new RegExp(`\\b${keyword}\\b`, "i").test(normalized);
+    }
+
+    return normalized.includes(keyword);
+  });
 }
 
 function csvCell(value: string | null | undefined): string {
@@ -34,14 +54,29 @@ function iso(value: Date | null): string {
 }
 
 async function main() {
-  const { collectSeedJobs } = await import("../src/lib/jobs/sources");
+  const { collectSeedJobs, searchPublicJobs } =
+    await import("../src/lib/jobs/sources");
 
-  console.log(`[export] fetching up to ${limit} roles from public job APIs…`);
-  const { jobs, errors } = await collectSeedJobs(limit);
+  console.log(
+    keywords.length > 0
+      ? `[export] searching public job APIs for ${keywords.length} keyword phrase(s)…`
+      : `[export] fetching up to ${limit} roles from public job APIs…`,
+  );
+
+  const { jobs: scanned, errors } =
+    keywords.length > 0
+      ? await searchPublicJobs(keywords)
+      : await collectSeedJobs(limit);
 
   for (const error of errors) {
     console.warn(`[export] source unavailable — ${error}`);
   }
+
+  const matched =
+    keywords.length > 0
+      ? scanned.filter((job) => matchesKeywords(job.title))
+      : scanned;
+  const jobs = matched.slice(0, limit);
 
   const headers = [
     "title",
@@ -83,7 +118,15 @@ async function main() {
   mkdirSync(path.dirname(outputPath), { recursive: true });
   writeFileSync(outputPath, `${lines.join("\n")}\n`, "utf8");
 
-  console.log(`[export] wrote ${jobs.length} role(s) to ${out}`);
+  if (keywords.length > 0) {
+    console.log(
+      `[export] matched ${matched.length} role(s) of ${scanned.length} scanned; wrote ${jobs.length} to ${out}`,
+    );
+  } else {
+    console.log(`[export] wrote ${jobs.length} role(s) to ${out}`);
+  }
+
+  console.log(`[export] Next steps:`);
   console.log(
     "[export] Review the postings, check links and expiry dates, then run:",
   );

@@ -116,6 +116,16 @@ npm run db:seed:jobs -- --limit 36             # local embedded database
 npm run db:seed:jobs -- --hosted --limit 36    # Neon database from .env.neon
 ```
 
+To prepare a reviewable CSV from the public APIs, use
+`npm run jobs:export-csv`. Pass `--keywords` to search by role phrase (Jobicy's
+unified `tag` search and Himalayas' Nigeria-eligible search are used), review
+the rows, then import the curated file:
+
+```bash
+npm run jobs:export-csv -- --keywords "virtual assistant,customer service" --limit 100 --out data/jobs-va-csr.csv
+npm run db:import-jobs -- --file data/jobs-va-csr.csv --dry-run
+```
+
 For a curated file instead of the APIs, use `npm run db:import-jobs -- --file
 path/to/jobs.csv`. The required columns are `title`, `company`, and
 `source_url`; optional columns include `location`, `work_mode`,
@@ -153,6 +163,7 @@ npm run db:studio    # inspect data with Drizzle Studio
 npm run db:purge     # permanently remove accounts deleted more than 24h ago
 npm run db:import-jobs  # import a curation CSV into the catalog
 npm run db:seed:jobs    # seed the catalog from public job APIs
+npm run jobs:export-csv # search public APIs and write a curation CSV for review
 ```
 
 `npm run db:purge -- --hosted` runs the same purge against the Neon database

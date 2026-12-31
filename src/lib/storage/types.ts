@@ -20,6 +20,7 @@ export type PutObjectInput = {
 
 export type StorageBackend = {
   readonly name: StorageProviderName;
+  checkHealth(): Promise<void>;
   createUploadUrl(input: UploadUrlInput): Promise<string>;
   createDownloadUrl(input: DownloadUrlInput): Promise<string>;
   putObject(input: PutObjectInput): Promise<void>;

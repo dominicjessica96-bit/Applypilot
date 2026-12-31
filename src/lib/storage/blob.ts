@@ -44,6 +44,11 @@ export function storageStatus(): "configured" | "not_configured" {
   return resolveBackend() ? "configured" : "not_configured";
 }
 
+/** Performs a read-only provider request so `/api/health` can verify reachability. */
+export async function checkStorageHealth(): Promise<void> {
+  await requireStorage().checkHealth();
+}
+
 /**
  * Every object lives under the owner's prefix. The prefix is the only
  * authorization boundary for storage, so it is checked again before signing

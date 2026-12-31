@@ -13,6 +13,10 @@ import type { StorageBackend } from "./types";
 export const vercelBlobBackend: StorageBackend = {
   name: "vercel-blob",
 
+  async checkHealth() {
+    await list({ prefix: "users/", limit: 1 });
+  },
+
   async createUploadUrl(input) {
     const validUntil = urlExpiry(input.expiresIn);
 

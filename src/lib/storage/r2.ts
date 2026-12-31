@@ -63,6 +63,18 @@ function client(s3: S3Module) {
 export const r2Backend: StorageBackend = {
   name: "r2",
 
+  async checkHealth() {
+    const { s3 } = await modules();
+
+    await client(s3).send(
+      new s3.ListObjectsV2Command({
+        Bucket: bucket(),
+        Prefix: "users/",
+        MaxKeys: 1,
+      }),
+    );
+  },
+
   async createUploadUrl(input) {
     const { s3, presigner } = await modules();
     const command = new s3.PutObjectCommand({
