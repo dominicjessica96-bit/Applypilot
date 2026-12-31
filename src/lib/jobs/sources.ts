@@ -285,6 +285,26 @@ function fromWorkingNomads(raw: Json): SeedJob | null {
   };
 }
 
+/**
+ * Keeps Himalayas location labels readable: a role open to 148 countries is
+ * described as "Nigeria + 147 other countries" instead of listing every
+ * country. Empty restrictions mean the posting is worldwide.
+ */
+function formatHimalayasLocation(restrictions: string[]): string {
+  if (restrictions.length === 0) return "Worldwide";
+  if (restrictions.length === 1) return restrictions[0];
+
+  if (restrictions.length <= 6) return restrictions.join(", ");
+
+  const hasNigeria = restrictions.some(
+    (country) => country.toLowerCase() === "nigeria",
+  );
+
+  return hasNigeria
+    ? `Nigeria + ${restrictions.length - 1} other countries`
+    : `${restrictions.length} countries`;
+}
+
 function fromHimalayas(raw: Json): SeedJob | null {
   const title = str(raw.title);
   const company = str(raw.companyName);
@@ -293,8 +313,7 @@ function fromHimalayas(raw: Json): SeedJob | null {
   if (!title || !company || !sourceUrl) return null;
 
   const restrictions = textList(raw.locationRestrictions);
-  const location =
-    restrictions.length > 0 ? restrictions.join(", ") : "Worldwide";
+  const location = formatHimalayasLocation(restrictions);
   const description = htmlToText(
     str(raw.description) ?? str(raw.excerpt) ?? "",
   );
@@ -442,6 +461,62 @@ export async function collectSeedJobs(limit = 36): Promise<SeedCollection> {
  * Nomads have no usable server-side keyword search, so their current snapshots
  * are scanned locally.
  */
+/**
+ * Pulls current roles from Himalayas' Nigeria-eligible search, newest first.
+ * The API's `country=NG` filter includes both Nigeria-only and worldwide
+ * postings, so every returned role is filtered again with `isOpenToNigeria`.
+ */
+export async function collectNigeriaOpenJobs(
+  limit = 150,
+): Promise<SeedCollection> {
+  const maxPages = Math.min(
+    50,
+    Math.max(1, Math.ceil(limit / HIMALAYAS_PAGE_SIZE)),
+  );
+  const jobs: unknown[] = [];
+  let error: string | null = null;
+
+  for (let page = 1; page <= maxPages; page += 1) {
+    try {
+      const params = new URLSearchParams({
+        country: "NG",
+        sort: "recent",
+        ai_training: "hide",
+        page: String(page),
+      });
+      const data = (await fetchJson(
+        `https://himalayas.app/jobs/api/search?${params.toString()}`,
+      )) as Json;
+      const items = asJobArray(data);
+
+      if (items.length === 0) break;
+
+      jobs.push(...items);
+      await sleep(REQUEST_GAP_MS);
+    } catch (reason) {
+      error = `Himalayas: ${reason instanceof Error ? reason.message : String(reason)}`;
+      break;
+    }
+  }
+
+  const collected: SeedJob[] = [];
+
+  for (const item of jobs) {
+    if (!item || typeof item !== "object") continue;
+
+    const job = fromHimalayas(item as Json);
+
+    if (job && isUseful(job) && isOpenToNigeria(job.location)) {
+      collected.push(job);
+    }
+  }
+
+  return {
+    jobs: dedupeAndRank(collected, limit),
+    errors: error ? [error] : [],
+  };
+}
+
 export async function searchPublicJobs(
   keywords: string[],
   limit = 500,

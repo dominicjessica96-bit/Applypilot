@@ -7,10 +7,15 @@ import path from "node:path";
  *
  *   npm run jobs:export-csv
  *   npm run jobs:export-csv -- --limit 50 --out data/jobs-curation.csv
+ *   npm run jobs:export-csv -- --nigeria --limit 200
  *
  * Nothing is written to the database here. Review the CSV first, then import.
  */
 const args = process.argv.slice(2);
+
+function flag(name: string): boolean {
+  return args.includes(`--${name}`);
+}
 
 function option(name: string): string | undefined {
   const index = args.indexOf(`--${name}`);
@@ -18,6 +23,7 @@ function option(name: string): string | undefined {
 }
 
 const limit = Number(option("limit") ?? "50");
+const nigeria = flag("nigeria");
 const keywords = (option("keywords") ?? "")
   .split(",")
   .map((keyword) => keyword.trim().toLowerCase())
@@ -26,7 +32,9 @@ const out =
   option("out") ??
   (keywords.length > 0
     ? "data/jobs-keyword-curation.csv"
-    : "data/jobs-curation.csv");
+    : nigeria
+      ? "data/jobs-nigeria-curation.csv"
+      : "data/jobs-curation.csv");
 
 if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
   throw new Error("--limit must be a whole number between 1 and 200.");
@@ -54,19 +62,23 @@ function iso(value: Date | null): string {
 }
 
 async function main() {
-  const { collectSeedJobs, searchPublicJobs } =
+  const { collectNigeriaOpenJobs, collectSeedJobs, searchPublicJobs } =
     await import("../src/lib/jobs/sources");
 
   console.log(
-    keywords.length > 0
+    keywords.length > 0 && !nigeria
       ? `[export] searching public job APIs for ${keywords.length} keyword phrase(s)…`
-      : `[export] fetching up to ${limit} roles from public job APIs…`,
+      : nigeria
+        ? `[export] fetching up to ${limit} Nigeria-eligible roles from Himalayas…`
+        : `[export] fetching up to ${limit} roles from public job APIs…`,
   );
 
   const { jobs: scanned, errors } =
-    keywords.length > 0
+    keywords.length > 0 && !nigeria
       ? await searchPublicJobs(keywords)
-      : await collectSeedJobs(limit);
+      : nigeria
+        ? await collectNigeriaOpenJobs(limit)
+        : await collectSeedJobs(limit);
 
   for (const error of errors) {
     console.warn(`[export] source unavailable — ${error}`);

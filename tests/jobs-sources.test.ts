@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { collectSeedJobs, searchPublicJobs } from "@/lib/jobs/sources";
+import {
+  collectNigeriaOpenJobs,
+  collectSeedJobs,
+  searchPublicJobs,
+} from "@/lib/jobs/sources";
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -234,5 +238,85 @@ describe("public job sources", () => {
     expect(jobicyRequests.some((url) => url.includes("order=match"))).toBe(
       true,
     );
+  });
+
+  it("collects Nigeria-eligible Himalayas roles and summarizes long location lists", async () => {
+    const requested: string[] = [];
+    const wideRestrictions = [
+      "Nigeria",
+      ...Array.from({ length: 147 }, (_, index) => `Country ${index + 1}`),
+    ];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        requested.push(url);
+
+        if (!url.startsWith("https://himalayas.app/jobs/api/search")) {
+          throw new Error(`Unexpected fetch: ${url}`);
+        }
+
+        return jsonResponse({
+          jobs: [
+            {
+              title: "Customer Support Specialist",
+              companyName: "Acme",
+              locationRestrictions: ["Nigeria"],
+              applicationLink:
+                "https://himalayas.app/companies/acme/jobs/support",
+              description: "<p>Help customers</p>",
+              pubDate: 1_798_671_997,
+              guid: "acme-support",
+            },
+            {
+              title: "Operations Coordinator",
+              companyName: "Global Co",
+              locationRestrictions: wideRestrictions,
+              applicationLink:
+                "https://himalayas.app/companies/global/jobs/ops",
+              description: "<p>Coordinate operations</p>",
+              pubDate: 1_798_671_990,
+              guid: "global-ops",
+            },
+            {
+              title: "US Only Role",
+              companyName: "US Co",
+              locationRestrictions: ["United States"],
+              applicationLink: "https://himalayas.app/companies/us/jobs/role",
+              description: "<p>Not eligible</p>",
+              pubDate: 1_798_671_980,
+              guid: "us-role",
+            },
+          ],
+          totalCount: 3,
+        });
+      }),
+    );
+
+    const { jobs, errors } = await collectNigeriaOpenJobs(3);
+
+    expect(errors).toEqual([]);
+    expect(jobs).toHaveLength(2);
+    expect(
+      jobs.find((job) => job.title === "Customer Support Specialist"),
+    ).toMatchObject({
+      location: "Nigeria",
+    });
+    expect(
+      jobs.find((job) => job.title === "Operations Coordinator"),
+    ).toMatchObject({
+      location: "Nigeria + 147 other countries",
+    });
+    expect(jobs.some((job) => job.title === "US Only Role")).toBe(false);
+    expect(
+      requested.every(
+        (url) =>
+          url.includes("country=NG") &&
+          url.includes("ai_training=hide") &&
+          url.includes("sort=recent") &&
+          !url.includes("q="),
+      ),
+    ).toBe(true);
   });
 });

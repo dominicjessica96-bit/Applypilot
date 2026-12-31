@@ -67,7 +67,7 @@ function getFitButton(
     if (fitAnalysis.state === "profile-not-ready") {
       return (
         <Button asChild variant="secondary">
-          <Link href={`/profile/${jobId}`}>
+          <Link href="/profile">
             <Sparkles aria-hidden="true" /> Check fit
           </Link>
         </Button>
@@ -75,7 +75,7 @@ function getFitButton(
     }
     return (
       <Button asChild variant="primary">
-        <Link href={`/jobs/${jobId}/fit`}>
+        <Link href={`/jobs/${jobId}#fit`}>
           <Sparkles aria-hidden="true" /> Review fit
         </Link>
       </Button>
@@ -83,7 +83,7 @@ function getFitButton(
   }
   return (
     <Button asChild variant="secondary">
-      <Link href={`/jobs/${jobId}/fit`}>
+      <Link href={`/jobs/${jobId}#fit`}>
         <Sparkles aria-hidden="true" /> Review fit
       </Link>
     </Button>
@@ -344,7 +344,7 @@ export default async function JobDetailPage({
           </div>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-6" id="fit">
           {fitAnalysis.state === "ready" &&
           fitAnalysis.analysis?.criteria.length > 0 ? (
             <Card>

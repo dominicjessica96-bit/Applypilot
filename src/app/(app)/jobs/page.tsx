@@ -319,7 +319,7 @@ export default async function JobsPage({
                 summary={summarize(job.descriptionText, 240) || undefined}
                 mayBeClosed={mayBeClosed(job)}
                 viewHref={`/jobs/${job.id}`}
-                checkFitHref={`/jobs/${job.id}/fit`}
+                checkFitHref={`/jobs/${job.id}#fit`}
                 saveSlot={
                   <SaveJobButton jobId={job.id} saved={savedIds.has(job.id)} />
                 }
